@@ -6406,6 +6406,7 @@ components:
             - cash
             - credit
           type: string
+          x-stripeBypassValidation: true
       required:
         - as_of
         - current
@@ -26010,6 +26011,7 @@ components:
             - other
             - savings
           type: string
+          x-stripeBypassValidation: true
         subscriptions:
           description: The list of data refresh subscriptions requested on this account.
           items:
@@ -38582,6 +38584,7 @@ components:
         carrier:
           description: The delivery company that shipped a card.
           enum:
+            - australia_post
             - correos
             - dhl
             - fedex
@@ -51814,6 +51817,12 @@ components:
           description: The image_url_svg string used to render svg QR code
           maxLength: 5000
           type: string
+      required:
+        - data
+        - expires_at
+        - hosted_instructions_url
+        - image_url_png
+        - image_url_svg
       title: PaymentIntentNextActionPixDisplayQrCode
       type: object
       x-expandableFields: []
@@ -52676,9 +52685,11 @@ components:
           nullable: true
         network:
           description: >-
-            Selected network to process this payment intent on. Depends on the
+            Requested network to process this payment intent on. Depends on the
             available networks of the card attached to the payment intent. Can
-            be only set confirm-time.
+            only be set at confirm-time. Adhered on a best-effort basis and
+            doesn’t guarantee that the payment will process on the requested
+            network.
           enum:
             - amex
             - cartes_bancaires
@@ -61772,6 +61783,8 @@ components:
             SetupIntent.
           maxLength: 5000
           type: string
+      required:
+        - bank_transaction_id
       title: payment_method_details_payment_record_pix
       type: object
       x-expandableFields: []
@@ -62538,6 +62551,8 @@ components:
             SetupIntent.
           maxLength: 5000
           type: string
+      required:
+        - bank_transaction_id
       title: payment_method_details_pix
       type: object
       x-expandableFields: []
@@ -69881,11 +69896,23 @@ components:
       x-expandableFields: []
     payments_primitives_payment_records_resource_payment_method_card_details_resource_wallet_resource_link:
       description: ''
-      properties: {}
+      properties:
+        funding_source_group:
+          description: >-
+            The [funding source group
+            code](https://docs.stripe.com/payments/link/link-payment-methods)
+            applied to this Link payment at confirmation time.
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - funding_source_group
       title: >-
         PaymentsPrimitivesPaymentRecordsResourcePaymentMethodCardDetailsResourceWalletResourceLink
       type: object
       x-expandableFields: []
+      x-stripeMostCommon:
+        - funding_source_group
     payments_primitives_payment_records_resource_payment_method_custom_details:
       description: >-
         Custom Payment Methods represent Payment Method types not modeled
@@ -91467,12 +91494,14 @@ components:
         tax_date:
           description: >-
             The calculation uses the tax rules and rates that are in effect at
-            this timestamp. You can use a date up to 31 days in the past or up
-            to 31 days in the future. If you use a future date, Stripe doesn't
-            guarantee that the expected tax rules and rate being used match the
-            actual rules and rate that will be in effect on that date. We deploy
-            tax changes before their effective date, but not within a fixed
-            window.
+            this timestamp, expressed in seconds since the Unix epoch (January
+            1, 1970, at 00:00 UTC). Stripe Tax interprets this timestamp in each
+            taxing jurisdiction's timezone to determine the applicable rules and
+            rates. You can use a date up to 31 days in the past or up to 31 days
+            in the future. If you use a future date, Stripe doesn't guarantee
+            that the expected tax rules and rate being used match the actual
+            rules and rate that will be in effect on that date. We deploy tax
+            changes before their effective date, but not within a fixed window.
           format: unix-time
           type: integer
       required:
@@ -92221,12 +92250,14 @@ components:
         tax_date:
           description: >-
             The calculation uses the tax rules and rates that are in effect at
-            this timestamp. You can use a date up to 31 days in the past or up
-            to 31 days in the future. If you use a future date, Stripe doesn't
-            guarantee that the expected tax rules and rate being used match the
-            actual rules and rate that will be in effect on that date. We deploy
-            tax changes before their effective date, but not within a fixed
-            window.
+            this timestamp, expressed in seconds since the Unix epoch (January
+            1, 1970, at 00:00 UTC). Stripe Tax interprets this timestamp in each
+            taxing jurisdiction's timezone to determine the applicable rules and
+            rates. You can use a date up to 31 days in the past or up to 31 days
+            in the future. If you use a future date, Stripe doesn't guarantee
+            that the expected tax rules and rate being used match the actual
+            rules and rate that will be in effect on that date. We deploy tax
+            changes before their effective date, but not within a fixed window.
           format: unix-time
           type: integer
         type:
@@ -96280,7 +96311,10 @@ components:
           nullable: true
           type: string
         redirect_url:
-          description: The link passed back to the user for their onboarding.
+          description: >-
+            The link passed back to the user for their onboarding. This URL
+            expires 30 minutes after creation. If it expires, create a new
+            onboarding link.
           maxLength: 5000
           type: string
       required:
@@ -97904,7 +97938,7 @@ components:
         - value
     test_helpers.test_clock:
       description: >-
-        A test clock enables deterministic control over objects in testmode.
+        A test clock enables deterministic control over objects in a sandbox.
         With a test clock, you can create
 
         objects at a frozen time in the past or future, and advance to a
@@ -102813,6 +102847,7 @@ components:
             - received_credit
             - received_debit
           type: string
+          x-stripeBypassValidation: true
       required:
         - balance_impact
         - created
@@ -109455,6 +109490,40 @@ paths:
                       type: object
                       x-stripeMostCommon:
                         - files
+                    proof_of_registration:
+                      description: >-
+                        One or more documents showing the company’s proof of
+                        registration with the national business registry.
+                      properties:
+                        files:
+                          description: >-
+                            One or more document ids returned by a [file
+                            upload](https://docs.stripe.com/api#create_file)
+                            with a `purpose` value of `account_requirement`.
+                          items:
+                            maxLength: 500
+                            type: string
+                          type: array
+                        signer:
+                          description: >-
+                            Information regarding the person signing the
+                            document if applicable.
+                          properties:
+                            person:
+                              description: >-
+                                The token of the person signing the document, if
+                                applicable.
+                              maxLength: 5000
+                              type: string
+                          title: signer_name_param
+                          type: object
+                          x-stripeMostCommon:
+                            - person
+                      title: signer_param
+                      type: object
+                      x-stripeMostCommon:
+                        - files
+                        - signer
                     proof_of_ultimate_beneficial_ownership:
                       description: >-
                         One or more documents that demonstrate proof of ultimate
@@ -109507,6 +109576,7 @@ paths:
                     - proof_of_business_activity_additional
                     - proof_of_business_presence
                     - proof_of_partnership_deed
+                    - proof_of_registration
                     - proof_of_ultimate_beneficial_ownership
                 email:
                   description: >-
@@ -161172,8 +161242,15 @@ paths:
                       properties:
                         timestamp:
                           description: >-
-                            A timestamp to use as the subscription's billing
-                            cycle anchor. Only valid when `type` is `timestamp`.
+                            A Unix timestamp to use as the subscription's
+                            billing cycle anchor in the preview. For a new
+                            subscription, the timestamp must be in the future.
+                            For an existing subscription, the timestamp must be
+                            within one price interval of the current time. If
+                            the existing subscription has multiple items, Stripe
+                            considers the smallest interval among the recurring
+                            prices in the preview. Only valid when `type` is
+                            `timestamp`.
                           format: unix-time
                           type: integer
                         type:
@@ -283509,12 +283586,16 @@ paths:
                 tax_date:
                   description: >-
                     The calculation uses the tax rules and rates that are in
-                    effect at this timestamp. You can use a date up to 31 days
-                    in the past or up to 31 days in the future. If you use a
-                    future date, Stripe doesn't guarantee that the expected tax
-                    rules and rate being used match the actual rules and rate
-                    that will be in effect on that date. We deploy tax changes
-                    before their effective date, but not within a fixed window.
+                    effect at this timestamp, expressed in seconds since the
+                    Unix epoch (January 1, 1970, at 00:00 UTC). Stripe Tax
+                    interprets this timestamp in each taxing jurisdiction's
+                    timezone to determine the applicable rules and rates. You
+                    can use a date up to 31 days in the past or up to 31 days in
+                    the future. If you use a future date, Stripe doesn't
+                    guarantee that the expected tax rules and rate being used
+                    match the actual rules and rate that will be in effect on
+                    that date. We deploy tax changes before their effective
+                    date, but not within a fixed window.
                   type: integer
               required:
                 - currency
@@ -292759,7 +292840,9 @@ paths:
     post:
       description: >-
         <p>Creates a new <code>OnboardingLink</code> object that contains a
-        redirect_url used for onboarding onto Tap to Pay on iPhone.</p>
+        redirect_url used for onboarding onto Tap to Pay on iPhone.
+
+        The returned URL expires 30 minutes after creation.</p>
       operationId: PostTerminalOnboardingLinks
       requestBody:
         content:

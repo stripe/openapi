@@ -30196,8 +30196,6 @@ components:
           items:
             enum:
               - base
-              - ethereum
-              - polygon
               - solana
               - tempo
             type: string
@@ -30206,26 +30204,16 @@ components:
               values:
                 - description: Base network for crypto deposits.
                   value: base
-                - description: Ethereum network for crypto deposits.
-                  value: ethereum
-                - description: Polygon network for crypto deposits.
-                  value: polygon
                 - description: Solana network for crypto deposits.
                   value: solana
                 - description: Tempo network for crypto deposits.
                   value: tempo
           type: array
-        static_address:
-          description: >-
-            If true, provisions a permanent per-customer deposit address reused
-            across PaymentIntents.
-          type: boolean
       title: DepositOptions
       type: object
       x-expandableFields: []
       x-stripeMostCommon:
         - networks
-        - static_address
     destination_details_unimplemented:
       description: ''
       properties: {}
@@ -30547,12 +30535,6 @@ components:
           description: Address of the deposit address.
           maxLength: 5000
           type: string
-        refund_address:
-          description: >-
-            The wallet address that should receive refunds for deposits on this
-            network.
-          maxLength: 5000
-          type: string
         supported_tokens:
           description: The token currencies supported on this network.
           items:
@@ -30567,7 +30549,6 @@ components:
         - supported_tokens
       x-stripeMostCommon:
         - address
-        - refund_address
         - supported_tokens
       x-stripeResource:
         class_name: CryptoDisplayDetailsDepositAddress
@@ -30577,10 +30558,6 @@ components:
       properties:
         base:
           $ref: '#/components/schemas/display_details_deposit_address'
-        ethereum:
-          $ref: '#/components/schemas/display_details_deposit_address'
-        polygon:
-          $ref: '#/components/schemas/display_details_deposit_address'
         solana:
           $ref: '#/components/schemas/display_details_deposit_address'
         tempo:
@@ -30589,14 +30566,10 @@ components:
       type: object
       x-expandableFields:
         - base
-        - ethereum
-        - polygon
         - solana
         - tempo
       x-stripeMostCommon:
         - base
-        - ethereum
-        - polygon
         - solana
         - tempo
       x-stripeResource:
@@ -30617,9 +30590,8 @@ components:
             - ousd
             - phantom_cash
             - usdc
-            - usdg
-            - usdp
           type: string
+          x-stripeBypassValidation: true
           x-stripeEnum:
             kind: open
             values:
@@ -30629,10 +30601,6 @@ components:
                 value: phantom_cash
               - description: USDC
                 value: usdc
-              - description: USDG
-                value: usdg
-              - description: USDP
-                value: usdp
       required:
         - token_contract_address
         - token_currency
@@ -36351,6 +36319,9 @@ components:
         observed_email_tenure_days:
           description: The observed number of days the email address has existed.
           type: number
+        ownership_verified:
+          description: Whether ownership of the email address has been verified.
+          type: boolean
         phone_match_confidence:
           description: Confidence that the provided phone matches the email records.
           enum:
@@ -36395,6 +36366,7 @@ components:
         - name_match_confidence
         - observed_domain_tenure_days
         - observed_email_tenure_days
+        - ownership_verified
         - phone_match_confidence
         - status
     gelato_email_report_error:
@@ -37081,6 +37053,9 @@ components:
         observed_phone_tenure_days:
           description: The observed number of days the person has owned the phone number.
           type: number
+        ownership_verified:
+          description: Whether ownership of the phone number has been verified.
+          type: boolean
         phone:
           description: Phone to be verified.
           maxLength: 5000
@@ -37108,6 +37083,7 @@ components:
         - line_type
         - name_match_confidence
         - observed_phone_tenure_days
+        - ownership_verified
         - phone
         - status
     gelato_phone_report_error:
@@ -50721,6 +50697,7 @@ components:
         carrier:
           description: The delivery company that shipped a card.
           enum:
+            - australia_post
             - correos
             - dhl
             - fedex
@@ -65852,11 +65829,6 @@ components:
           method_type: custom
           operation: post
           path: /v1/payment_intents/{intent}/reauthorize
-        - method_name: update_crypto_refund_address
-          method_on: service
-          method_type: custom
-          operation: post
-          path: /v1/payment_intents/{intent}/update_crypto_refund_address
         - method_name: verify_microdeposits
           method_on: service
           method_type: custom
@@ -66876,6 +66848,12 @@ components:
           description: The image_url_svg string used to render svg QR code
           maxLength: 5000
           type: string
+      required:
+        - data
+        - expires_at
+        - hosted_instructions_url
+        - image_url_png
+        - image_url_svg
       title: PaymentIntentNextActionPixDisplayQrCode
       type: object
       x-expandableFields: []
@@ -78340,6 +78318,8 @@ components:
             SetupIntent.
           maxLength: 5000
           type: string
+      required:
+        - bank_transaction_id
       title: payment_method_details_payment_record_pix
       type: object
       x-expandableFields: []
@@ -79162,6 +79142,8 @@ components:
             SetupIntent.
           maxLength: 5000
           type: string
+      required:
+        - bank_transaction_id
       title: payment_method_details_pix
       type: object
       x-expandableFields: []
@@ -79636,6 +79618,12 @@ components:
           maxLength: 5000
           nullable: true
           type: string
+        mandate:
+          description: >-
+            ID of the multi-use Mandate created by, or used to make, this Toss
+            Pay payment.
+          maxLength: 5000
+          type: string
       required:
         - buyer_id
       title: payment_method_details_toss_pay
@@ -79643,6 +79631,7 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
         - buyer_id
+        - mandate
     payment_method_details_twint:
       description: ''
       properties:
@@ -88554,11 +88543,23 @@ components:
       x-expandableFields: []
     payments_primitives_payment_records_resource_payment_method_card_details_resource_wallet_resource_link:
       description: ''
-      properties: {}
+      properties:
+        funding_source_group:
+          description: >-
+            The [funding source group
+            code](https://docs.stripe.com/payments/link/link-payment-methods)
+            applied to this Link payment at confirmation time.
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - funding_source_group
       title: >-
         PaymentsPrimitivesPaymentRecordsResourcePaymentMethodCardDetailsResourceWalletResourceLink
       type: object
       x-expandableFields: []
+      x-stripeMostCommon:
+        - funding_source_group
     payments_primitives_payment_records_resource_payment_method_custom_details:
       description: >-
         Custom Payment Methods represent Payment Method types not modeled
@@ -99304,6 +99305,72 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
         - qualification
+    radar_customer_evaluation_resource_account_sharing_additional_details:
+      description: ''
+      properties:
+        is_disposable_email:
+          description: Whether the email address is disposable.
+          nullable: true
+          type: boolean
+      required:
+        - is_disposable_email
+      title: RadarCustomerEvaluationResourceAccountSharingAdditionalDetails
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - is_disposable_email
+    radar_customer_evaluation_resource_account_sharing_signal:
+      description: ''
+      properties:
+        additional_details:
+          $ref: >-
+            #/components/schemas/radar_customer_evaluation_resource_account_sharing_additional_details
+        evaluated_at:
+          description: >-
+            Time at which the signal was evaluated. Measured in seconds since
+            the Unix epoch.
+          format: unix-time
+          type: integer
+        risk_level:
+          description: The risk level for this signal.
+          enum:
+            - elevated
+            - highest
+            - low
+            - normal
+            - not_assessed
+            - unknown
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: Elevated risk.
+                value: elevated
+              - description: Highest risk.
+                value: highest
+              - description: Low risk.
+                value: low
+              - description: Normal risk.
+                value: normal
+              - description: Not assessed.
+                value: not_assessed
+              - description: Unknown.
+                value: unknown
+        score:
+          description: Score for this signal (between 0.0 and 100.0).
+          type: number
+      required:
+        - evaluated_at
+        - score
+      title: RadarCustomerEvaluationResourceAccountSharingSignal
+      type: object
+      x-expandableFields:
+        - additional_details
+      x-stripeMostCommon:
+        - additional_details
+        - evaluated_at
+        - risk_level
+        - score
     radar_customer_evaluation_resource_customer_evaluation_event:
       description: >-
         Event object representing an event reported for a Customer Evaluation
@@ -99341,6 +99408,9 @@ components:
     radar_customer_evaluation_resource_customer_evaluation_signal:
       description: ''
       properties:
+        additional_details:
+          $ref: >-
+            #/components/schemas/radar_customer_evaluation_resource_multi_accounting_additional_details
         evaluated_at:
           description: >-
             Time at which the signal was evaluated. Measured in seconds since
@@ -99380,8 +99450,10 @@ components:
         - score
       title: RadarCustomerEvaluationResourceCustomerEvaluationSignal
       type: object
-      x-expandableFields: []
+      x-expandableFields:
+        - additional_details
       x-stripeMostCommon:
+        - additional_details
         - evaluated_at
         - risk_level
         - score
@@ -99392,7 +99464,7 @@ components:
       properties:
         account_sharing:
           $ref: >-
-            #/components/schemas/radar_customer_evaluation_resource_customer_evaluation_signal
+            #/components/schemas/radar_customer_evaluation_resource_account_sharing_signal
         multi_accounting:
           $ref: >-
             #/components/schemas/radar_customer_evaluation_resource_customer_evaluation_signal
@@ -99418,6 +99490,38 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
         - reason
+    radar_customer_evaluation_resource_multi_accounting_additional_details:
+      description: ''
+      properties:
+        is_device_fingerprint_reuse:
+          description: Whether the device fingerprint is reused.
+          nullable: true
+          type: boolean
+        is_disposable_email:
+          description: Whether the email address is disposable.
+          nullable: true
+          type: boolean
+        is_email_reuse:
+          description: Whether the email address is reused.
+          nullable: true
+          type: boolean
+        is_ip_reuse:
+          description: Whether the IP address is reused.
+          nullable: true
+          type: boolean
+      required:
+        - is_device_fingerprint_reuse
+        - is_disposable_email
+        - is_email_reuse
+        - is_ip_reuse
+      title: RadarCustomerEvaluationResourceMultiAccountingAdditionalDetails
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - is_device_fingerprint_reuse
+        - is_disposable_email
+        - is_email_reuse
+        - is_ip_reuse
     radar_customer_evaluation_resource_registration_failed_data:
       description: Data about a failed registration event.
       properties:
@@ -118906,7 +119010,10 @@ components:
           nullable: true
           type: string
         redirect_url:
-          description: The link passed back to the user for their onboarding.
+          description: >-
+            The link passed back to the user for their onboarding. This URL
+            expires 30 minutes after creation. If it expires, create a new
+            onboarding link.
           maxLength: 5000
           type: string
       required:
@@ -122975,8 +123082,6 @@ components:
           description: The network on which the transaction was submitted.
           enum:
             - base
-            - ethereum
-            - polygon
             - solana
             - tempo
           type: string
@@ -122985,10 +123090,6 @@ components:
             values:
               - description: Base network for crypto deposits.
                 value: base
-              - description: Ethereum network for crypto deposits.
-                value: ethereum
-              - description: Polygon network for crypto deposits.
-                value: polygon
               - description: Solana network for crypto deposits.
                 value: solana
               - description: Tempo network for crypto deposits.
@@ -233477,8 +233578,6 @@ paths:
                                   items:
                                     enum:
                                       - base
-                                      - ethereum
-                                      - polygon
                                       - solana
                                       - tempo
                                     type: string
@@ -233487,28 +233586,17 @@ paths:
                                       values:
                                         - description: Base network for crypto deposits.
                                           value: base
-                                        - description: Ethereum network for crypto deposits.
-                                          value: ethereum
-                                        - description: Polygon network for crypto deposits.
-                                          value: polygon
                                         - description: Solana network for crypto deposits.
                                           value: solana
                                         - description: Tempo network for crypto deposits.
                                           value: tempo
                                   type: array
-                                static_address:
-                                  description: >-
-                                    If true, provisions a permanent per-customer
-                                    deposit address reused across
-                                    PaymentIntents.
-                                  type: boolean
                               required:
                                 - networks
                               title: deposit_options_param
                               type: object
                               x-stripeMostCommon:
                                 - networks
-                                - static_address
                             mode:
                               description: The mode of the crypto payment.
                               enum:
@@ -233569,8 +233657,6 @@ paths:
                                     submitted.
                                   enum:
                                     - base
-                                    - ethereum
-                                    - polygon
                                     - solana
                                     - tempo
                                   type: string
@@ -233579,10 +233665,6 @@ paths:
                                     values:
                                       - description: Base network for crypto deposits.
                                         value: base
-                                      - description: Ethereum network for crypto deposits.
-                                        value: ethereum
-                                      - description: Polygon network for crypto deposits.
-                                        value: polygon
                                       - description: Solana network for crypto deposits.
                                         value: solana
                                       - description: Tempo network for crypto deposits.
@@ -248745,8 +248827,6 @@ paths:
                                   items:
                                     enum:
                                       - base
-                                      - ethereum
-                                      - polygon
                                       - solana
                                       - tempo
                                     type: string
@@ -248755,28 +248835,17 @@ paths:
                                       values:
                                         - description: Base network for crypto deposits.
                                           value: base
-                                        - description: Ethereum network for crypto deposits.
-                                          value: ethereum
-                                        - description: Polygon network for crypto deposits.
-                                          value: polygon
                                         - description: Solana network for crypto deposits.
                                           value: solana
                                         - description: Tempo network for crypto deposits.
                                           value: tempo
                                   type: array
-                                static_address:
-                                  description: >-
-                                    If true, provisions a permanent per-customer
-                                    deposit address reused across
-                                    PaymentIntents.
-                                  type: boolean
                               required:
                                 - networks
                               title: deposit_options_param
                               type: object
                               x-stripeMostCommon:
                                 - networks
-                                - static_address
                             mode:
                               description: The mode of the crypto payment.
                               enum:
@@ -248837,8 +248906,6 @@ paths:
                                     submitted.
                                   enum:
                                     - base
-                                    - ethereum
-                                    - polygon
                                     - solana
                                     - tempo
                                   type: string
@@ -248847,10 +248914,6 @@ paths:
                                     values:
                                       - description: Base network for crypto deposits.
                                         value: base
-                                      - description: Ethereum network for crypto deposits.
-                                        value: ethereum
-                                      - description: Polygon network for crypto deposits.
-                                        value: polygon
                                       - description: Solana network for crypto deposits.
                                         value: solana
                                       - description: Tempo network for crypto deposits.
@@ -268031,8 +268094,6 @@ paths:
                                   items:
                                     enum:
                                       - base
-                                      - ethereum
-                                      - polygon
                                       - solana
                                       - tempo
                                     type: string
@@ -268041,28 +268102,17 @@ paths:
                                       values:
                                         - description: Base network for crypto deposits.
                                           value: base
-                                        - description: Ethereum network for crypto deposits.
-                                          value: ethereum
-                                        - description: Polygon network for crypto deposits.
-                                          value: polygon
                                         - description: Solana network for crypto deposits.
                                           value: solana
                                         - description: Tempo network for crypto deposits.
                                           value: tempo
                                   type: array
-                                static_address:
-                                  description: >-
-                                    If true, provisions a permanent per-customer
-                                    deposit address reused across
-                                    PaymentIntents.
-                                  type: boolean
                               required:
                                 - networks
                               title: deposit_options_param
                               type: object
                               x-stripeMostCommon:
                                 - networks
-                                - static_address
                             mode:
                               description: The mode of the crypto payment.
                               enum:
@@ -268123,8 +268173,6 @@ paths:
                                     submitted.
                                   enum:
                                     - base
-                                    - ethereum
-                                    - polygon
                                     - solana
                                     - tempo
                                   type: string
@@ -268133,10 +268181,6 @@ paths:
                                     values:
                                       - description: Base network for crypto deposits.
                                         value: base
-                                      - description: Ethereum network for crypto deposits.
-                                        value: ethereum
-                                      - description: Polygon network for crypto deposits.
-                                        value: polygon
                                       - description: Solana network for crypto deposits.
                                         value: solana
                                       - description: Tempo network for crypto deposits.
@@ -276950,95 +276994,6 @@ paths:
           description: Error response.
       summary: Reauthorize a PaymentIntent
       x-stableId: reauthorize_payment_intent
-  /v1/payment_intents/{intent}/update_crypto_refund_address:
-    post:
-      description: >-
-        <p>Updates the refund address for a static crypto deposit PaymentIntent
-        on the specified network.</p>
-      operationId: PostPaymentIntentsIntentUpdateCryptoRefundAddress
-      parameters:
-        - description: Unique identifier for the object.
-          in: path
-          name: intent
-          required: true
-          schema:
-            maxLength: 5000
-            type: string
-          style: simple
-      requestBody:
-        content:
-          application/x-www-form-urlencoded:
-            encoding:
-              expand:
-                explode: true
-                style: deepObject
-            schema:
-              additionalProperties: false
-              properties:
-                expand:
-                  description: Specifies which fields in the response should be expanded.
-                  items:
-                    maxLength: 5000
-                    type: string
-                  type: array
-                network:
-                  description: The blockchain network for the refund address.
-                  enum:
-                    - base
-                    - ethereum
-                    - polygon
-                    - solana
-                    - sui
-                    - tempo
-                    - tron
-                  type: string
-                  x-stripeBypassValidation: true
-                  x-stripeEnum:
-                    kind: open
-                    values:
-                      - description: Base
-                        value: base
-                      - description: Ethereum
-                        value: ethereum
-                      - description: Polygon
-                        value: polygon
-                      - description: Solana
-                        value: solana
-                      - description: Sui
-                        value: sui
-                      - description: Tempo
-                        value: tempo
-                      - description: Tron
-                        value: tron
-                refund_address:
-                  description: >-
-                    The wallet address that should receive refunds for deposits
-                    on the specified network.
-                  maxLength: 5000
-                  type: string
-              required:
-                - network
-                - refund_address
-              type: object
-              x-stripeMostCommon:
-                - network
-                - refund_address
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/payment_intent'
-          description: Successful response.
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/error'
-          description: Error response.
-      summary: Update crypto refund address
-      x-stableId: update_crypto_refund_address_payment_intent
   /v1/payment_intents/{intent}/verify_microdeposits:
     post:
       description: <p>Verifies microdeposits on a PaymentIntent object.</p>
@@ -351921,7 +351876,9 @@ paths:
     post:
       description: >-
         <p>Creates a new <code>OnboardingLink</code> object that contains a
-        redirect_url used for onboarding onto Tap to Pay on iPhone.</p>
+        redirect_url used for onboarding onto Tap to Pay on iPhone.
+
+        The returned URL expires 30 minutes after creation.</p>
       operationId: PostTerminalOnboardingLinks
       requestBody:
         content:
@@ -360157,8 +360114,6 @@ paths:
                   description: The blockchain network of the simulated crypto deposit.
                   enum:
                     - base
-                    - ethereum
-                    - polygon
                     - solana
                     - tempo
                   type: string
@@ -360167,10 +360122,6 @@ paths:
                     values:
                       - description: Base network for crypto deposits.
                         value: base
-                      - description: Ethereum network for crypto deposits.
-                        value: ethereum
-                      - description: Polygon network for crypto deposits.
-                        value: polygon
                       - description: Solana network for crypto deposits.
                         value: solana
                       - description: Tempo network for crypto deposits.
@@ -360181,9 +360132,8 @@ paths:
                     - ousd
                     - phantom_cash
                     - usdc
-                    - usdg
-                    - usdp
                   type: string
+                  x-stripeBypassValidation: true
                   x-stripeEnum:
                     kind: open
                     values:
@@ -360193,10 +360143,6 @@ paths:
                         value: phantom_cash
                       - description: USDC
                         value: usdc
-                      - description: USDG
-                        value: usdg
-                      - description: USDP
-                        value: usdp
                 transaction_hash:
                   description: >-
                     A testmode transaction hash that determines the outcome of
