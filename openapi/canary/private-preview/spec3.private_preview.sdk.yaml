@@ -7432,6 +7432,7 @@ components:
             - cash
             - credit
           type: string
+          x-stripeBypassValidation: true
       required:
         - as_of
         - current
@@ -26550,6 +26551,21 @@ components:
             Unix epoch.
           format: unix-time
           type: integer
+        creation_source:
+          description: How was the exemption created
+          enum:
+            - automatic_customer_liability_shift
+            - manual
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: >-
+                  The exemption was created automatically when the customer
+                  crossed a volume threshold.
+                value: automatic_customer_liability_shift
+              - description: The exemption was created by a merchant action.
+                value: manual
         customer:
           description: ID of the customer this tax exemption belongs to.
           maxLength: 5000
@@ -26635,6 +26651,7 @@ components:
         - ca
         - country
         - created
+        - creation_source
         - customer
         - deleted
         - effective_date
@@ -33702,6 +33719,7 @@ components:
             - other
             - savings
           type: string
+          x-stripeBypassValidation: true
         subscriptions:
           description: The list of data refresh subscriptions requested on this account.
           items:
@@ -44779,6 +44797,14 @@ components:
         approved:
           description: Whether the authorization has been approved.
           type: boolean
+        atm_data:
+          anyOf:
+            - $ref: '#/components/schemas/issuing_authorization_atm_data'
+          description: >-
+            Details about ATM activity, such as the ATM name and location.
+            Present only for ATM transactions (MCC 6011) on supported networks;
+            null otherwise.
+          nullable: true
         authorization_method:
           description: How the card details were provided.
           enum:
@@ -45134,6 +45160,7 @@ components:
       type: object
       x-expandableFields:
         - amount_details
+        - atm_data
         - balance_response
         - balance_transactions
         - card
@@ -47096,6 +47123,14 @@ components:
             denominated in `currency` and in the [smallest currency
             unit](https://docs.stripe.com/currencies#zero-decimal).
           nullable: true
+        atm_data:
+          anyOf:
+            - $ref: '#/components/schemas/issuing_authorization_atm_data'
+          description: >-
+            Details about ATM activity, such as the ATM name and location.
+            Present only for ATM transactions (MCC 6011) on supported networks;
+            null otherwise.
+          nullable: true
         authorization:
           anyOf:
             - maxLength: 5000
@@ -47315,6 +47350,7 @@ components:
       type: object
       x-expandableFields:
         - amount_details
+        - atm_data
         - authorization
         - balance_transaction
         - card
@@ -47438,6 +47474,29 @@ components:
       x-stripeMostCommon:
         - atm_fee
         - cashback_amount
+    issuing_authorization_atm_data:
+      description: ''
+      properties:
+        location_descriptor:
+          description: >-
+            The ATM location as provided by the card network, such as a street
+            address or branch descriptor. Not a validated postal address.
+          maxLength: 5000
+          nullable: true
+          type: string
+        name_descriptor:
+          description: >-
+            The ATM institution or operator name, label, or identifier as
+            provided by the card network. Not guaranteed to be human-readable.
+          maxLength: 5000
+          nullable: true
+          type: string
+      title: IssuingAuthorizationATMData
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - location_descriptor
+        - name_descriptor
     issuing_authorization_authentication_exemption:
       description: ''
       properties:
@@ -67823,9 +67882,11 @@ components:
           nullable: true
         network:
           description: >-
-            Selected network to process this payment intent on. Depends on the
+            Requested network to process this payment intent on. Depends on the
             available networks of the card attached to the payment intent. Can
-            be only set confirm-time.
+            only be set at confirm-time. Adhered on a best-effort basis and
+            doesn’t guarantee that the payment will process on the requested
+            network.
           enum:
             - amex
             - cartes_bancaires
@@ -69365,11 +69426,13 @@ components:
             settings](https://dashboard.stripe.com/settings/payment_methods).
           items:
             enum:
+              - aeon_pay
               - affirm
               - afterpay_clearpay
               - alipay
               - alma
               - au_becs_debit
+              - au_pay
               - bacs_debit
               - bancontact
               - billie
@@ -69378,6 +69441,7 @@ components:
               - boleto
               - card
               - cashapp
+              - dbarai
               - eps
               - fpx
               - giropay
@@ -69388,6 +69452,7 @@ components:
               - konbini
               - link
               - mb_way
+              - merpay
               - mobilepay
               - multibanco
               - oxxo
@@ -69400,6 +69465,7 @@ components:
               - pix
               - promptpay
               - qris
+              - rakuten_pay
               - rechnung
               - satispay
               - scalapay
@@ -99086,7 +99152,7 @@ components:
       properties:
         account_sharing:
           $ref: >-
-            #/components/schemas/radar_account_evaluation_resource_float_score_signal
+            #/components/schemas/radar_account_evaluation_resource_account_sharing_signal
         multi_accounting:
           $ref: >-
             #/components/schemas/radar_account_evaluation_resource_float_score_signal
@@ -99098,9 +99164,44 @@ components:
       x-stripeMostCommon:
         - account_sharing
         - multi_accounting
+    radar_account_evaluation_resource_account_sharing_additional_details:
+      description: ''
+      properties:
+        is_disposable_email:
+          description: Whether the email address is disposable.
+          nullable: true
+          type: boolean
+      required:
+        - is_disposable_email
+      title: RadarAccountEvaluationResourceAccountSharingAdditionalDetails
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - is_disposable_email
+    radar_account_evaluation_resource_account_sharing_signal:
+      description: ''
+      properties:
+        additional_details:
+          $ref: >-
+            #/components/schemas/radar_account_evaluation_resource_account_sharing_additional_details
+        score:
+          description: Score for this signal (float between 0.0-100.0).
+          type: number
+      required:
+        - score
+      title: RadarAccountEvaluationResourceAccountSharingSignal
+      type: object
+      x-expandableFields:
+        - additional_details
+      x-stripeMostCommon:
+        - additional_details
+        - score
     radar_account_evaluation_resource_float_score_signal:
       description: ''
       properties:
+        additional_details:
+          $ref: >-
+            #/components/schemas/radar_account_evaluation_resource_multi_accounting_additional_details
         score:
           description: Score for this signal (float between 0.0-100.0).
           type: number
@@ -99108,8 +99209,10 @@ components:
         - score
       title: RadarAccountEvaluationResourceFloatScoreSignal
       type: object
-      x-expandableFields: []
+      x-expandableFields:
+        - additional_details
       x-stripeMostCommon:
+        - additional_details
         - score
     radar_account_evaluation_resource_login_failed_data:
       description: Data about a failed login event.
@@ -99140,6 +99243,38 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
         - qualification
+    radar_account_evaluation_resource_multi_accounting_additional_details:
+      description: ''
+      properties:
+        is_device_fingerprint_reuse:
+          description: Whether the device fingerprint is reused.
+          nullable: true
+          type: boolean
+        is_disposable_email:
+          description: Whether the email address is disposable.
+          nullable: true
+          type: boolean
+        is_email_reuse:
+          description: Whether the email address is reused.
+          nullable: true
+          type: boolean
+        is_ip_reuse:
+          description: Whether the IP address is reused.
+          nullable: true
+          type: boolean
+      required:
+        - is_device_fingerprint_reuse
+        - is_disposable_email
+        - is_email_reuse
+        - is_ip_reuse
+      title: RadarAccountEvaluationResourceMultiAccountingAdditionalDetails
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - is_device_fingerprint_reuse
+        - is_disposable_email
+        - is_email_reuse
+        - is_ip_reuse
     radar_account_evaluation_resource_registration_failed_data:
       description: Data about a failed registration event.
       properties:
@@ -113140,12 +113275,14 @@ components:
         tax_date:
           description: >-
             The calculation uses the tax rules and rates that are in effect at
-            this timestamp. You can use a date up to 31 days in the past or up
-            to 31 days in the future. If you use a future date, Stripe doesn't
-            guarantee that the expected tax rules and rate being used match the
-            actual rules and rate that will be in effect on that date. We deploy
-            tax changes before their effective date, but not within a fixed
-            window.
+            this timestamp, expressed in seconds since the Unix epoch (January
+            1, 1970, at 00:00 UTC). Stripe Tax interprets this timestamp in each
+            taxing jurisdiction's timezone to determine the applicable rules and
+            rates. You can use a date up to 31 days in the past or up to 31 days
+            in the future. If you use a future date, Stripe doesn't guarantee
+            that the expected tax rules and rate being used match the actual
+            rules and rate that will be in effect on that date. We deploy tax
+            changes before their effective date, but not within a fixed window.
           format: unix-time
           type: integer
       required:
@@ -114065,12 +114202,14 @@ components:
         tax_date:
           description: >-
             The calculation uses the tax rules and rates that are in effect at
-            this timestamp. You can use a date up to 31 days in the past or up
-            to 31 days in the future. If you use a future date, Stripe doesn't
-            guarantee that the expected tax rules and rate being used match the
-            actual rules and rate that will be in effect on that date. We deploy
-            tax changes before their effective date, but not within a fixed
-            window.
+            this timestamp, expressed in seconds since the Unix epoch (January
+            1, 1970, at 00:00 UTC). Stripe Tax interprets this timestamp in each
+            taxing jurisdiction's timezone to determine the applicable rules and
+            rates. You can use a date up to 31 days in the past or up to 31 days
+            in the future. If you use a future date, Stripe doesn't guarantee
+            that the expected tax rules and rate being used match the actual
+            rules and rate that will be in effect on that date. We deploy tax
+            changes before their effective date, but not within a fixed window.
           format: unix-time
           type: integer
         type:
@@ -120631,7 +120770,7 @@ components:
         - value
     test_helpers.test_clock:
       description: >-
-        A test clock enables deterministic control over objects in testmode.
+        A test clock enables deterministic control over objects in a sandbox.
         With a test clock, you can create
 
         objects at a frozen time in the past or future, and advance to a
@@ -125991,6 +126130,7 @@ components:
             - received_credit
             - received_debit
           type: string
+          x-stripeBypassValidation: true
       required:
         - balance_impact
         - created
@@ -133089,6 +133229,7 @@ paths:
                     - proof_of_business_activity_additional
                     - proof_of_business_presence
                     - proof_of_partnership_deed
+                    - proof_of_registration
                     - proof_of_ultimate_beneficial_ownership
                 email:
                   description: >-
@@ -158189,12 +158330,14 @@ paths:
                   items:
                     enum:
                       - acss_debit
+                      - aeon_pay
                       - affirm
                       - afterpay_clearpay
                       - alipay
                       - alma
                       - amazon_pay
                       - au_becs_debit
+                      - au_pay
                       - bacs_debit
                       - bancontact
                       - billie
@@ -158205,6 +158348,7 @@ paths:
                       - cashapp
                       - crypto
                       - customer_balance
+                      - dbarai
                       - eps
                       - fpx
                       - giropay
@@ -158217,6 +158361,7 @@ paths:
                       - kr_card
                       - link
                       - mb_way
+                      - merpay
                       - mobilepay
                       - multibanco
                       - naver_pay
@@ -158232,6 +158377,7 @@ paths:
                       - pix
                       - promptpay
                       - qris
+                      - rakuten_pay
                       - rechnung
                       - revolut_pay
                       - samsung_pay
@@ -159216,12 +159362,14 @@ paths:
                   items:
                     enum:
                       - acss_debit
+                      - aeon_pay
                       - affirm
                       - afterpay_clearpay
                       - alipay
                       - alma
                       - amazon_pay
                       - au_becs_debit
+                      - au_pay
                       - bacs_debit
                       - bancontact
                       - billie
@@ -159232,6 +159380,7 @@ paths:
                       - cashapp
                       - crypto
                       - customer_balance
+                      - dbarai
                       - eps
                       - fpx
                       - giropay
@@ -159243,6 +159392,7 @@ paths:
                       - konbini
                       - kr_card
                       - mb_way
+                      - merpay
                       - mobilepay
                       - multibanco
                       - naver_pay
@@ -159258,6 +159408,7 @@ paths:
                       - pix
                       - promptpay
                       - qris
+                      - rakuten_pay
                       - rechnung
                       - revolut_pay
                       - samsung_pay
@@ -278409,11 +278560,13 @@ paths:
                     [supported](https://docs.stripe.com/payments/payment-methods/integration-options#payment-method-product-support)).
                   items:
                     enum:
+                      - aeon_pay
                       - affirm
                       - afterpay_clearpay
                       - alipay
                       - alma
                       - au_becs_debit
+                      - au_pay
                       - bacs_debit
                       - bancontact
                       - billie
@@ -278422,6 +278575,7 @@ paths:
                       - boleto
                       - card
                       - cashapp
+                      - dbarai
                       - eps
                       - fpx
                       - giropay
@@ -278432,6 +278586,7 @@ paths:
                       - konbini
                       - link
                       - mb_way
+                      - merpay
                       - mobilepay
                       - multibanco
                       - oxxo
@@ -278444,6 +278599,7 @@ paths:
                       - pix
                       - promptpay
                       - qris
+                      - rakuten_pay
                       - rechnung
                       - satispay
                       - scalapay
@@ -280276,11 +280432,13 @@ paths:
                   anyOf:
                     - items:
                         enum:
+                          - aeon_pay
                           - affirm
                           - afterpay_clearpay
                           - alipay
                           - alma
                           - au_becs_debit
+                          - au_pay
                           - bacs_debit
                           - bancontact
                           - billie
@@ -280289,6 +280447,7 @@ paths:
                           - boleto
                           - card
                           - cashapp
+                          - dbarai
                           - eps
                           - fpx
                           - giropay
@@ -280299,6 +280458,7 @@ paths:
                           - konbini
                           - link
                           - mb_way
+                          - merpay
                           - mobilepay
                           - multibanco
                           - oxxo
@@ -280311,6 +280471,7 @@ paths:
                           - pix
                           - promptpay
                           - qris
+                          - rakuten_pay
                           - rechnung
                           - satispay
                           - scalapay
@@ -324039,7 +324200,6 @@ paths:
                   type: boolean
               required:
                 - payment_method
-                - seller_details
                 - usage_limits
               type: object
               x-stripeMostCommon:
@@ -341334,12 +341494,16 @@ paths:
                 tax_date:
                   description: >-
                     The calculation uses the tax rules and rates that are in
-                    effect at this timestamp. You can use a date up to 31 days
-                    in the past or up to 31 days in the future. If you use a
-                    future date, Stripe doesn't guarantee that the expected tax
-                    rules and rate being used match the actual rules and rate
-                    that will be in effect on that date. We deploy tax changes
-                    before their effective date, but not within a fixed window.
+                    effect at this timestamp, expressed in seconds since the
+                    Unix epoch (January 1, 1970, at 00:00 UTC). Stripe Tax
+                    interprets this timestamp in each taxing jurisdiction's
+                    timezone to determine the applicable rules and rates. You
+                    can use a date up to 31 days in the past or up to 31 days in
+                    the future. If you use a future date, Stripe doesn't
+                    guarantee that the expected tax rules and rate being used
+                    match the actual rules and rate that will be in effect on
+                    that date. We deploy tax changes before their effective
+                    date, but not within a fixed window.
                   type: integer
               required:
                 - currency
