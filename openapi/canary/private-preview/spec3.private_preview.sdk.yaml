@@ -7254,7 +7254,12 @@ components:
                   into their account management portal, or contact their
                   institution, to permit Stripe to access this account.
                 value: access_denied
-              - description: Access to the account has expired.
+              - description: >-
+                  Access to the account has expired. This can occur when an
+                  OAuth token or authentication session expires, the account
+                  holder changes their login credentials or revokes access, or
+                  the institution requires additional multi-factor
+                  authentication.
                 value: access_expired
               - description: The account has been marked as closed.
                 value: account_closed
@@ -92587,8 +92592,69 @@ components:
           method_type: retrieve
           operation: get
           path: /v1/pricing_experiments/{id}
+        - method_name: resolve
+          method_on: service
+          method_type: custom
+          operation: post
+          path: /v1/pricing_experiments/{id}/resolve
       x-stripeResource:
         class_name: PricingExperiment
+        in_package: ''
+    pricing_experiment_assignment:
+      description: >-
+        A pricing experiment assignment records the Price that a visitor
+        receives from a pricing experiment. Pass its ID to Checkout Session
+        creation so the purchase counts toward the experiment's results.
+      properties:
+        id:
+          description: >-
+            Unique identifier for the object. Pass to Checkout Session creation
+            as `pricing_experiment_assignment`.
+          maxLength: 5000
+          type: string
+        is_qualified:
+          description: >-
+            Whether the visitor is enrolled in the experiment. When `false`,
+            `resolved_price` is the experiment's control
+
+            Price and purchases don't count toward results.
+          type: boolean
+        livemode:
+          description: >-
+            Has the value `true` if the object exists in live mode or the value
+            `false` if the object exists in test mode.
+          type: boolean
+        object:
+          enum:
+            - pricing_experiment_assignment
+          type: string
+        pricing_experiment:
+          description: ID of the pricing experiment this assignment belongs to.
+          maxLength: 5000
+          type: string
+        resolved_price:
+          $ref: '#/components/schemas/price'
+      required:
+        - id
+        - is_qualified
+        - livemode
+        - object
+        - pricing_experiment
+        - resolved_price
+      title: Pricing Experiment Assignment
+      type: object
+      x-expandableFields:
+        - resolved_price
+      x-resourceId: pricing_experiment_assignment
+      x-stripeMostCommon:
+        - id
+        - is_qualified
+        - livemode
+        - object
+        - pricing_experiment
+        - resolved_price
+      x-stripeResource:
+        class_name: PricingExperimentAssignment
         in_package: ''
     pricing_experiments_pricing_experiment_variant:
       description: ''
@@ -110000,6 +110066,7 @@ components:
         - billing_schedules
         - billing_thresholds
         - cancellation_details
+        - collection_details
         - customer
         - default_payment_method
         - default_source
@@ -112745,6 +112812,48 @@ components:
       x-stripeMostCommon:
         - interval
         - interval_count
+    subscriptions_resource_collection_details:
+      description: Details about collection issues on the subscription.
+      properties:
+        requires_attention:
+          anyOf:
+            - $ref: '#/components/schemas/subscriptions_resource_requires_attention'
+          description: Information about a collection issue requiring attention, if any.
+          nullable: true
+      required:
+        - requires_attention
+      title: Collection Detail
+      type: object
+      x-expandableFields:
+        - requires_attention
+      x-stripeMostCommon:
+        - requires_attention
+    subscriptions_resource_failed_invoice_finalization:
+      description: The invoice whose finalization failed and when it failed.
+      properties:
+        failed_at:
+          description: Unix timestamp in seconds when the invoice failed finalization.
+          format: unix-time
+          type: integer
+        invoice:
+          anyOf:
+            - maxLength: 5000
+              type: string
+            - $ref: '#/components/schemas/invoice'
+          description: ID of the invoice that failed finalization.
+          x-expansionResources:
+            oneOf:
+              - $ref: '#/components/schemas/invoice'
+      required:
+        - failed_at
+        - invoice
+      title: Failed Invoice Finalization
+      type: object
+      x-expandableFields:
+        - invoice
+      x-stripeMostCommon:
+        - failed_at
+        - invoice
     subscriptions_resource_pause_collection:
       description: >-
         The Pause Collection settings determine how we will pause collection for
@@ -113324,6 +113433,32 @@ components:
       x-stripeMostCommon:
         - source_price
         - target_price
+    subscriptions_resource_requires_attention:
+      description: The collection issue that requires attention.
+      properties:
+        failed_invoice_finalization:
+          $ref: >-
+            #/components/schemas/subscriptions_resource_failed_invoice_finalization
+        reason:
+          description: Reason collection requires attention.
+          enum:
+            - failed_invoice_finalization
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: Invoice finalization failed.
+                value: failed_invoice_finalization
+      required:
+        - failed_invoice_finalization
+        - reason
+      title: Requires Attention
+      type: object
+      x-expandableFields:
+        - failed_invoice_finalization
+      x-stripeMostCommon:
+        - failed_invoice_finalization
+        - reason
     subscriptions_resource_status_details_public:
       description: Describes changes to the subscription's status.
       properties:
@@ -128719,11 +128854,13 @@ paths:
                     Onboarding. If a new account link cannot be generated or the
                     redirect fails you should display a useful error to the
                     user.
+                  maxLength: 2048
                   type: string
                 return_url:
                   description: >-
                     The URL that the user will be redirected to upon leaving or
                     completing the linked flow.
+                  maxLength: 2048
                   type: string
                 type:
                   description: >-
@@ -131087,7 +131224,8 @@ paths:
                       type: string
                     specified_commercial_transactions_act_url:
                       anyOf:
-                        - type: string
+                        - maxLength: 255
+                          type: string
                         - enum:
                             - ''
                           type: string
@@ -131156,7 +131294,8 @@ paths:
                       type: string
                     support_url:
                       anyOf:
-                        - type: string
+                        - maxLength: 2048
+                          type: string
                         - enum:
                             - ''
                           type: string
@@ -135075,6 +135214,7 @@ paths:
                         domains:
                           anyOf:
                             - items:
+                                maxLength: 2048
                                 type: string
                               maxItems: 99
                               type: array
@@ -135543,7 +135683,8 @@ paths:
                       type: string
                     specified_commercial_transactions_act_url:
                       anyOf:
-                        - type: string
+                        - maxLength: 255
+                          type: string
                         - enum:
                             - ''
                           type: string
@@ -135611,7 +135752,8 @@ paths:
                       type: string
                     support_url:
                       anyOf:
-                        - type: string
+                        - maxLength: 2048
+                          type: string
                         - enum:
                             - ''
                           type: string
@@ -139438,6 +139580,7 @@ paths:
                         domains:
                           anyOf:
                             - items:
+                                maxLength: 2048
                                 type: string
                               maxItems: 99
                               type: array
@@ -142647,6 +142790,7 @@ paths:
               additionalProperties: false
               properties:
                 domain_name:
+                  maxLength: 2048
                   type: string
                 expand:
                   description: Specifies which fields in the response should be expanded.
@@ -149473,11 +149617,13 @@ paths:
                       description: >-
                         A link to the business’s publicly available privacy
                         policy.
+                      maxLength: 2048
                       type: string
                     terms_of_service_url:
                       description: >-
                         A link to the business’s publicly available terms of
                         service.
+                      maxLength: 2048
                       type: string
                   title: business_profile_create_param
                   type: object
@@ -149487,7 +149633,8 @@ paths:
                     - terms_of_service_url
                 default_return_url:
                   anyOf:
-                    - type: string
+                    - maxLength: 2048
+                      type: string
                     - enum:
                         - ''
                       type: string
@@ -150114,7 +150261,8 @@ paths:
                       description: The messaging shown to customers in the portal.
                     privacy_policy_url:
                       anyOf:
-                        - type: string
+                        - maxLength: 2048
+                          type: string
                         - enum:
                             - ''
                           type: string
@@ -150123,7 +150271,8 @@ paths:
                         policy.
                     terms_of_service_url:
                       anyOf:
-                        - type: string
+                        - maxLength: 2048
+                          type: string
                         - enum:
                             - ''
                           type: string
@@ -150138,7 +150287,8 @@ paths:
                     - terms_of_service_url
                 default_return_url:
                   anyOf:
-                    - type: string
+                    - maxLength: 2048
+                      type: string
                     - enum:
                         - ''
                       type: string
@@ -150772,6 +150922,7 @@ paths:
                               description: >-
                                 The URL the customer will be redirected to after
                                 the flow is completed.
+                              maxLength: 2048
                               type: string
                           required:
                             - return_url
@@ -151063,6 +151214,7 @@ paths:
                   description: >-
                     The default URL to redirect customers to when they click on
                     the portal's link to return to your website.
+                  maxLength: 2048
                   type: string
               type: object
               x-stripeMostCommon:
@@ -159241,6 +159393,7 @@ paths:
                           description: >-
                             The URL of the image. Required if `type` is `url`
                             and disallowed otherwise.
+                          maxLength: 2048
                           type: string
                       required:
                         - type
@@ -159273,6 +159426,7 @@ paths:
                           description: >-
                             The URL of the image. Required if `type` is `url`
                             and disallowed otherwise.
+                          maxLength: 2048
                           type: string
                       required:
                         - type
@@ -159298,6 +159452,7 @@ paths:
                     be directed to this URL if they decide to cancel payment and
                     return to your website. This parameter is not allowed if
                     ui_mode is `embedded_page` or `elements`.
+                  maxLength: 5000
                   type: string
                 client_reference_id:
                   description: >-
@@ -159427,6 +159582,7 @@ paths:
                                 - label
                                 - value
                             maxItems: 200
+                            minItems: 1
                             type: array
                         required:
                           - options
@@ -159542,6 +159698,7 @@ paths:
                       - text
                       - type
                   maxItems: 3
+                  minItems: 1
                   type: array
                 custom_payment_method_options:
                   additionalProperties:
@@ -160703,6 +160860,7 @@ paths:
                                             this product, meant to be displayable to
                                             the customer.
                                           items:
+                                            maxLength: 2048
                                             type: string
                                           type: array
                                         metadata:
@@ -160844,6 +161002,7 @@ paths:
                                 - price_data
                                 - quantity
                                 - tax_rates
+                            minItems: 1
                             type: array
                           metadata:
                             additionalProperties:
@@ -161082,6 +161241,7 @@ paths:
                                             this product, meant to be displayable to
                                             the customer.
                                           items:
+                                            maxLength: 2048
                                             type: string
                                           type: array
                                         metadata:
@@ -161547,6 +161707,7 @@ paths:
                                   product, meant to be displayable to the
                                   customer.
                                 items:
+                                  maxLength: 2048
                                   type: string
                                 type: array
                               metadata:
@@ -162415,7 +162576,8 @@ paths:
                           properties:
                             custom_mandate_url:
                               anyOf:
-                                - type: string
+                                - maxLength: 2048
+                                  type: string
                                 - enum:
                                     - ''
                                   type: string
@@ -165978,6 +166140,7 @@ paths:
 
                     and redirect-based payment methods are enabled on the
                     session.
+                  maxLength: 5000
                   type: string
                 saved_payment_method_options:
                   description: >-
@@ -166537,6 +166700,7 @@ paths:
                       - shipping_rate
                       - shipping_rate_data
                   maxItems: 5
+                  minItems: 1
                   type: array
                 submit_type:
                   description: >-
@@ -166971,6 +167135,7 @@ paths:
 
                     guide on [customizing your success
                     page](https://docs.stripe.com/payments/checkout/custom-success-page).
+                  maxLength: 5000
                   type: string
                 tax_id_collection:
                   description: Controls tax ID collection during checkout.
@@ -167559,6 +167724,7 @@ paths:
                                   product, meant to be displayable to the
                                   customer.
                                 items:
+                                  maxLength: 2048
                                   type: string
                                 type: array
                               metadata:
@@ -168109,6 +168275,7 @@ paths:
                           - shipping_rate
                           - shipping_rate_data
                       maxItems: 5
+                      minItems: 1
                       type: array
                     - enum:
                         - ''
@@ -168357,6 +168524,7 @@ paths:
 
                     set the return URL during Checkout Session creation or in
                     `checkout.confirm()` in Stripe.js.
+                  maxLength: 5000
                   type: string
                 subscription_data:
                   description: >-
@@ -176349,7 +176517,8 @@ paths:
         balance</a>.</p>
       operationId: GetCustomersCustomerCashBalanceTransactionsTransaction
       parameters:
-        - in: path
+        - description: The ID of the customer.
+          in: path
           name: customer
           required: true
           schema:
@@ -177786,7 +177955,8 @@ paths:
       description: <p>Delete a location specific tax exemption for a customer.</p>
       operationId: DeleteCustomersCustomerTaxExemptionsId
       parameters:
-        - in: path
+        - description: ID of the customer this tax exemption belongs to.
+          in: path
           name: customer
           required: true
           schema:
@@ -177828,7 +177998,8 @@ paths:
       description: <p>Retrieve a location specific tax exemption for a customer.</p>
       operationId: GetCustomersCustomerTaxExemptionsId
       parameters:
-        - in: path
+        - description: ID of the customer this tax exemption belongs to.
+          in: path
           name: customer
           required: true
           schema:
@@ -179420,6 +179591,7 @@ paths:
                     The URL to redirect your customer back to after they
                     authenticate or complete a payment action. Required for
                     redirect-based payment methods such as Affirm or Klarna.
+                  maxLength: 2048
                   type: string
                 risk_details:
                   description: Risk details/signals associated with the requested session
@@ -185138,8 +185310,8 @@ paths:
                 lock_duration:
                   description: >-
                     The duration that you wish the quote to be locked for. The
-                    quote will be usable for the duration specified. The default
-                    is `none`. The maximum is 1 day.
+                    quote will be usable for the duration specified. The maximum
+                    is 1 day.
                   enum:
                     - day
                     - five_minutes
@@ -186843,6 +187015,7 @@ paths:
                   description: >-
                     The URL that the user will be redirected to upon completing
                     the verification flow.
+                  maxLength: 2048
                   type: string
                 type:
                   description: >-
@@ -199042,6 +199215,7 @@ paths:
                                   product, meant to be displayable to the
                                   customer.
                                 items:
+                                  maxLength: 2048
                                   type: string
                                 type: array
                               metadata:
@@ -200215,6 +200389,7 @@ paths:
                             A list of up to 8 URLs of images for this product,
                             meant to be displayable to the customer.
                           items:
+                            maxLength: 2048
                             type: string
                           type: array
                         metadata:
@@ -201307,6 +201482,7 @@ paths:
                                   product, meant to be displayable to the
                                   customer.
                                 items:
+                                  maxLength: 2048
                                   type: string
                                 type: array
                               metadata:
@@ -214342,6 +214518,7 @@ paths:
                           images:
                             anyOf:
                               - items:
+                                  maxLength: 2048
                                   type: string
                                 type: array
                               - enum:
@@ -214432,7 +214609,8 @@ paths:
                               ID.
                           url:
                             anyOf:
-                              - type: string
+                              - maxLength: 2048
+                                type: string
                               - enum:
                                   - ''
                                 type: string
@@ -214516,7 +214694,8 @@ paths:
                                   properties:
                                     custom_mandate_url:
                                       anyOf:
-                                        - type: string
+                                        - maxLength: 2048
+                                          type: string
                                         - enum:
                                             - ''
                                           type: string
@@ -217697,11 +217876,13 @@ paths:
                               - wechat_pay
                             type: string
                           maxItems: 21
+                          minItems: 1
                           type: array
                         return_url:
                           description: >-
                             The URL to redirect the customer to after they
                             authenticate their payment.
+                          maxLength: 2048
                           type: string
                         statement_descriptor:
                           description: >-
@@ -218822,6 +219003,7 @@ paths:
                           images:
                             anyOf:
                               - items:
+                                  maxLength: 2048
                                   type: string
                                 type: array
                               - enum:
@@ -218912,7 +219094,8 @@ paths:
                               ID.
                           url:
                             anyOf:
-                              - type: string
+                              - maxLength: 2048
+                                type: string
                               - enum:
                                   - ''
                                 type: string
@@ -219001,7 +219184,8 @@ paths:
                                       properties:
                                         custom_mandate_url:
                                           anyOf:
-                                            - type: string
+                                            - maxLength: 2048
+                                              type: string
                                             - enum:
                                                 - ''
                                               type: string
@@ -222289,10 +222473,12 @@ paths:
                               - wechat_pay
                             type: string
                           maxItems: 21
+                          minItems: 1
                           type: array
                         return_url:
                           anyOf:
-                            - type: string
+                            - maxLength: 2048
+                              type: string
                             - enum:
                                 - ''
                               type: string
@@ -231503,7 +231689,8 @@ paths:
                               properties:
                                 custom_mandate_url:
                                   anyOf:
-                                    - type: string
+                                    - maxLength: 2048
+                                      type: string
                                     - enum:
                                         - ''
                                       type: string
@@ -240367,6 +240554,7 @@ paths:
                     application, you can alternatively supply an application URI
                     scheme. This parameter can only be used with
                     [`confirm=true`](https://docs.stripe.com/api/payment_intents/create#create_payment_intent-confirm).
+                  maxLength: 2048
                   type: string
                 secret_key_confirmation:
                   description: >-
@@ -246759,7 +246947,8 @@ paths:
                               properties:
                                 custom_mandate_url:
                                   anyOf:
-                                    - type: string
+                                    - maxLength: 2048
+                                      type: string
                                     - enum:
                                         - ''
                                       type: string
@@ -266038,7 +266227,8 @@ paths:
                               properties:
                                 custom_mandate_url:
                                   anyOf:
-                                    - type: string
+                                    - maxLength: 2048
+                                      type: string
                                     - enum:
                                         - ''
                                       type: string
@@ -274888,6 +275078,7 @@ paths:
 
                     This parameter is only used for cards and other
                     redirect-based payment methods.
+                  maxLength: 2048
                   type: string
                 setup_future_usage:
                   description: >-
@@ -277860,6 +278051,7 @@ paths:
                             `id` of the completed [checkout
                             session](https://docs.stripe.com/api/checkout/sessions/object#checkout_session_object-id)
                             included.
+                          maxLength: 2048
                           type: string
                       required:
                         - url
@@ -278106,6 +278298,7 @@ paths:
                                 - label
                                 - value
                             maxItems: 200
+                            minItems: 1
                             type: array
                         required:
                           - options
@@ -278221,6 +278414,7 @@ paths:
                       - text
                       - type
                   maxItems: 3
+                  minItems: 1
                   type: array
                 custom_text:
                   description: >-
@@ -278587,6 +278781,7 @@ paths:
                                   product, meant to be displayable to the
                                   customer.
                                 items:
+                                  maxLength: 2048
                                   type: string
                                 type: array
                               metadata:
@@ -279474,6 +279669,7 @@ paths:
                     x-stripeMostCommon:
                       - shipping_rate
                   maxItems: 5
+                  minItems: 1
                   type: array
                 submit_type:
                   description: >-
@@ -279932,6 +280128,7 @@ paths:
                             `id` of the completed [checkout
                             session](https://docs.stripe.com/api/checkout/sessions/object#checkout_session_object-id)
                             included.
+                          maxLength: 2048
                           type: string
                       required:
                         - url
@@ -280143,6 +280340,7 @@ paths:
                                     - label
                                     - value
                                 maxItems: 200
+                                minItems: 1
                                 type: array
                             required:
                               - options
@@ -280261,6 +280459,7 @@ paths:
                           - text
                           - type
                       maxItems: 3
+                      minItems: 1
                       type: array
                     - enum:
                         - ''
@@ -281372,6 +281571,7 @@ paths:
                         x-stripeMostCommon:
                           - shipping_rate
                       maxItems: 5
+                      minItems: 1
                       type: array
                     - enum:
                         - ''
@@ -290583,6 +290783,7 @@ paths:
                       - invoice_details
                       - type
                   maxItems: 1
+                  minItems: 1
                   type: array
                 expand:
                   description: Specifies which fields in the response should be expanded.
@@ -290716,6 +290917,7 @@ paths:
                               - percentage
                               - type
                           maxItems: 50
+                          minItems: 2
                           type: array
                       required:
                         - amounts
@@ -290969,6 +291171,7 @@ paths:
                               - percentage
                               - type
                           maxItems: 50
+                          minItems: 2
                           type: array
                       required:
                         - amounts
@@ -297505,6 +297708,74 @@ paths:
           description: Error response.
       summary: Retrieve a pricing experiment
       x-stableId: retrieve_pricing_experiment
+  /v1/pricing_experiments/{id}/resolve:
+    post:
+      description: >-
+        <p>Resolves a visitor’s assignment for a pricing experiment and returns
+        the Price to show. The first qualified
+
+        resolution records the visitor’s exposure, and repeat calls with the
+        same visitor return the same assignment
+
+        until the experiment ends.</p>
+      operationId: PostPricingExperimentsIdResolve
+      parameters:
+        - description: The ID of the pricing experiment to resolve.
+          in: path
+          name: id
+          required: true
+          schema:
+            maxLength: 5000
+            type: string
+          style: simple
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            encoding:
+              expand:
+                explode: true
+                style: deepObject
+            schema:
+              additionalProperties: false
+              properties:
+                expand:
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+                  type: array
+                visitor:
+                  description: >-
+                    A stable, opaque identifier for the visitor, such as a
+                    first-party cookie value. Don't send direct
+
+                    identifiers such as email addresses. Stripe stores only a
+                    keyed hash scoped to your account, mode and this
+
+                    experiment, and never returns the value.
+                  maxLength: 255
+                  type: string
+              required:
+                - visitor
+              type: object
+              x-stripeMostCommon:
+                - visitor
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/pricing_experiment_assignment'
+          description: Successful response.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Error response.
+      summary: Resolve a pricing experiment
+      x-stableId: resolve_pricing_experiment
   /v1/privacy/redaction_jobs:
     get:
       description: <p>Returns a list of redaction jobs.</p>
@@ -299175,6 +299446,7 @@ paths:
                     A list of up to 8 URLs of images for this product, meant to
                     be displayable to the customer.
                   items:
+                    maxLength: 2048
                     type: string
                   type: array
                 marketing_features:
@@ -299759,6 +300031,7 @@ paths:
                 images:
                   anyOf:
                     - items:
+                        maxLength: 2048
                         type: string
                       type: array
                     - enum:
@@ -299943,7 +300216,8 @@ paths:
                     `type=service`.
                 url:
                   anyOf:
-                    - type: string
+                    - maxLength: 2048
+                      type: string
                     - enum:
                         - ''
                       type: string
@@ -313071,6 +313345,7 @@ paths:
                     - rejected_by
                     - rejected_on
                     - rejected_reason
+                    - related_to
                     - reported_outcomes
                     - reporting_categories
                     - reporting_category
@@ -316869,7 +317144,8 @@ paths:
                           properties:
                             custom_mandate_url:
                               anyOf:
-                                - type: string
+                                - maxLength: 2048
+                                  type: string
                                 - enum:
                                     - ''
                                   type: string
@@ -318192,6 +318468,7 @@ paths:
                     alternatively supply an application URI scheme. This
                     parameter can only be used with
                     [`confirm=true`](https://docs.stripe.com/api/setup_intents/create#create_setup_intent-confirm).
+                  maxLength: 2048
                   type: string
                 setup_details:
                   description: >-
@@ -320029,7 +320306,8 @@ paths:
                           properties:
                             custom_mandate_url:
                               anyOf:
-                                - type: string
+                                - maxLength: 2048
+                                  type: string
                                 - enum:
                                     - ''
                                   type: string
@@ -323080,7 +323358,8 @@ paths:
                           properties:
                             custom_mandate_url:
                               anyOf:
-                                - type: string
+                                - maxLength: 2048
+                                  type: string
                                 - enum:
                                     - ''
                                   type: string
@@ -324405,6 +324684,7 @@ paths:
 
                     This parameter is only used for cards and other
                     redirect-based payment methods.
+                  maxLength: 2048
                   type: string
                 setup_details:
                   description: >-
@@ -324673,6 +324953,7 @@ paths:
                     If the customer does not exit their browser while
                     authenticating, they will be redirected to this specified
                     URL after completion.
+                  maxLength: 2048
                   type: string
                 seller_details:
                   description: >-
@@ -326019,6 +326300,7 @@ paths:
                         after they authenticated their payment. It can use your
                         application URI scheme in the context of a mobile
                         application.
+                      maxLength: 2048
                       type: string
                   required:
                     - return_url
@@ -326775,7 +327057,8 @@ paths:
             type: integer
           style: form
           x-stripeLessCommon: true
-        - in: path
+        - description: The ID of the source.
+          in: path
           name: source
           required: true
           schema:
@@ -326853,6 +327136,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/error'
           description: Error response.
+      summary: List source transactions
+      x-stableId: list_source_transactions
   /v1/sources/{source}/verify:
     post:
       description: <p>Verify a given source.</p>
@@ -342043,6 +342328,7 @@ paths:
                       - reference
                       - tax_behavior
                       - tax_code
+                  minItems: 1
                   type: array
                 ship_from_details:
                   description: >-
@@ -349867,12 +350153,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -349894,12 +350182,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -349921,12 +350211,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -349948,12 +350240,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -349975,12 +350269,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350002,12 +350298,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350029,12 +350327,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350056,12 +350356,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350083,12 +350385,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350110,12 +350414,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350137,12 +350443,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350164,12 +350472,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350191,12 +350501,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350218,12 +350530,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350245,12 +350559,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350272,12 +350588,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350299,12 +350617,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350326,12 +350646,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350353,12 +350675,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350380,12 +350704,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -350407,12 +350733,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351062,12 +351390,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351089,12 +351419,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351116,12 +351448,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351143,12 +351477,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351170,12 +351506,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351197,12 +351535,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351224,12 +351564,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351251,12 +351593,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351278,12 +351622,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351305,12 +351651,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351332,12 +351680,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351359,12 +351709,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351386,12 +351738,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351413,12 +351767,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351440,12 +351796,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351467,12 +351825,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351494,12 +351854,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351521,12 +351883,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351548,12 +351912,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351575,12 +351941,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -351602,12 +351970,14 @@ paths:
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             percentages:
                               description: Percentages displayed when collecting a tip
                               items:
                                 type: integer
                               maxItems: 3
+                              minItems: 3
                               type: array
                             smart_tip_threshold:
                               description: >-
@@ -353930,6 +354300,7 @@ paths:
                         method's app or site. If you'd prefer to redirect to a
                         mobile application, you can alternatively supply an
                         application URI scheme.
+                      maxLength: 2048
                       type: string
                   title: confirm_config
                   type: object
@@ -354045,6 +354416,7 @@ paths:
                         method's app or site. If you'd prefer to redirect to a
                         mobile application, you can alternatively supply an
                         application URI scheme.
+                      maxLength: 2048
                       type: string
                     skip_tipping:
                       description: >-
@@ -356177,6 +356549,7 @@ paths:
                     - card
                 return_url:
                   description: Return URL used to confirm the Intent.
+                  maxLength: 2048
                   type: string
                 setup_future_usage:
                   description: >-
@@ -372728,6 +373101,7 @@ paths:
                     value to `metadata`.
                 url:
                   description: The URL of the webhook endpoint.
+                  maxLength: 2048
                   type: string
               required:
                 - enabled_events
@@ -373243,6 +373617,7 @@ paths:
                     value to `metadata`.
                 url:
                   description: The URL of the webhook endpoint.
+                  maxLength: 2048
                   type: string
               type: object
               x-stripeMostCommon:

@@ -7922,7 +7922,7 @@
                   "value": "access_denied"
                 },
                 {
-                  "description": "Access to the account has expired.",
+                  "description": "Access to the account has expired. This can occur when an OAuth token or authentication session expires, the account holder changes their login credentials or revokes access, or the institution requires additional multi-factor authentication.",
                   "value": "access_expired"
                 },
                 {
@@ -104044,10 +104044,75 @@
             "method_type": "retrieve",
             "operation": "get",
             "path": "/v1/pricing_experiments/{id}"
+          },
+          {
+            "method_name": "resolve",
+            "method_on": "service",
+            "method_type": "custom",
+            "operation": "post",
+            "path": "/v1/pricing_experiments/{id}/resolve"
           }
         ],
         "x-stripeResource": {
           "class_name": "PricingExperiment",
+          "in_package": ""
+        }
+      },
+      "pricing_experiment_assignment": {
+        "description": "A pricing experiment assignment records the Price that a visitor receives from a pricing experiment. Pass its ID to Checkout Session creation so the purchase counts toward the experiment's results.",
+        "properties": {
+          "id": {
+            "description": "Unique identifier for the object. Pass to Checkout Session creation as `pricing_experiment_assignment`.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "is_qualified": {
+            "description": "Whether the visitor is enrolled in the experiment. When `false`, `resolved_price` is the experiment's control\nPrice and purchases don't count toward results.",
+            "type": "boolean"
+          },
+          "livemode": {
+            "description": "Has the value `true` if the object exists in live mode or the value `false` if the object exists in test mode.",
+            "type": "boolean"
+          },
+          "object": {
+            "enum": [
+              "pricing_experiment_assignment"
+            ],
+            "type": "string"
+          },
+          "pricing_experiment": {
+            "description": "ID of the pricing experiment this assignment belongs to.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "resolved_price": {
+            "$ref": "#/components/schemas/price"
+          }
+        },
+        "required": [
+          "id",
+          "is_qualified",
+          "livemode",
+          "object",
+          "pricing_experiment",
+          "resolved_price"
+        ],
+        "title": "Pricing Experiment Assignment",
+        "type": "object",
+        "x-expandableFields": [
+          "resolved_price"
+        ],
+        "x-resourceId": "pricing_experiment_assignment",
+        "x-stripeMostCommon": [
+          "id",
+          "is_qualified",
+          "livemode",
+          "object",
+          "pricing_experiment",
+          "resolved_price"
+        ],
+        "x-stripeResource": {
+          "class_name": "PricingExperimentAssignment",
           "in_package": ""
         }
       },
@@ -124466,6 +124531,7 @@
           "billing_schedules",
           "billing_thresholds",
           "cancellation_details",
+          "collection_details",
           "customer",
           "default_payment_method",
           "default_source",
@@ -127783,6 +127849,73 @@
           "interval_count"
         ]
       },
+      "subscriptions_resource_collection_details": {
+        "description": "Details about collection issues on the subscription.",
+        "properties": {
+          "requires_attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/subscriptions_resource_requires_attention"
+              }
+            ],
+            "description": "Information about a collection issue requiring attention, if any.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "requires_attention"
+        ],
+        "title": "Collection Detail",
+        "type": "object",
+        "x-expandableFields": [
+          "requires_attention"
+        ],
+        "x-stripeMostCommon": [
+          "requires_attention"
+        ]
+      },
+      "subscriptions_resource_failed_invoice_finalization": {
+        "description": "The invoice whose finalization failed and when it failed.",
+        "properties": {
+          "failed_at": {
+            "description": "Unix timestamp in seconds when the invoice failed finalization.",
+            "format": "unix-time",
+            "type": "integer"
+          },
+          "invoice": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/invoice"
+              }
+            ],
+            "description": "ID of the invoice that failed finalization.",
+            "x-expansionResources": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/invoice"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "failed_at",
+          "invoice"
+        ],
+        "title": "Failed Invoice Finalization",
+        "type": "object",
+        "x-expandableFields": [
+          "invoice"
+        ],
+        "x-stripeMostCommon": [
+          "failed_at",
+          "invoice"
+        ]
+      },
       "subscriptions_resource_pause_collection": {
         "description": "The Pause Collection settings determine how we will pause collection for this subscription and for how long the subscription\nshould be paused.",
         "properties": {
@@ -128437,6 +128570,43 @@
         "x-stripeMostCommon": [
           "source_price",
           "target_price"
+        ]
+      },
+      "subscriptions_resource_requires_attention": {
+        "description": "The collection issue that requires attention.",
+        "properties": {
+          "failed_invoice_finalization": {
+            "$ref": "#/components/schemas/subscriptions_resource_failed_invoice_finalization"
+          },
+          "reason": {
+            "description": "Reason collection requires attention.",
+            "enum": [
+              "failed_invoice_finalization"
+            ],
+            "type": "string",
+            "x-stripeEnum": {
+              "kind": "open",
+              "values": [
+                {
+                  "description": "Invoice finalization failed.",
+                  "value": "failed_invoice_finalization"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "failed_invoice_finalization",
+          "reason"
+        ],
+        "title": "Requires Attention",
+        "type": "object",
+        "x-expandableFields": [
+          "failed_invoice_finalization"
+        ],
+        "x-stripeMostCommon": [
+          "failed_invoice_finalization",
+          "reason"
         ]
       },
       "subscriptions_resource_status_details_public": {
@@ -146291,10 +146461,12 @@
                   },
                   "refresh_url": {
                     "description": "The URL the user will be redirected to if the account link is expired, has been previously-visited, or is otherwise invalid. The URL you specify should attempt to generate a new account link with the same parameters used to create the original account link, then redirect the user to the new account link's URL so they can continue with Connect Onboarding. If a new account link cannot be generated or the redirect fails you should display a useful error to the user.",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "return_url": {
                     "description": "The URL that the user will be redirected to upon leaving or completing the linked flow.",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "type": {
@@ -148707,6 +148879,7 @@
                       "specified_commercial_transactions_act_url": {
                         "anyOf": [
                           {
+                            "maxLength": 255,
                             "type": "string"
                           },
                           {
@@ -148776,6 +148949,7 @@
                       "support_url": {
                         "anyOf": [
                           {
+                            "maxLength": 2048,
                             "type": "string"
                           },
                           {
@@ -152508,6 +152682,7 @@
                             "anyOf": [
                               {
                                 "items": {
+                                  "maxLength": 2048,
                                   "type": "string"
                                 },
                                 "maxItems": 99,
@@ -153013,6 +153188,7 @@
                       "specified_commercial_transactions_act_url": {
                         "anyOf": [
                           {
+                            "maxLength": 255,
                             "type": "string"
                           },
                           {
@@ -153082,6 +153258,7 @@
                       "support_url": {
                         "anyOf": [
                           {
+                            "maxLength": 2048,
                             "type": "string"
                           },
                           {
@@ -156757,6 +156934,7 @@
                             "anyOf": [
                               {
                                 "items": {
+                                  "maxLength": 2048,
                                   "type": "string"
                                 },
                                 "maxItems": 99,
@@ -160457,6 +160635,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "domain_name": {
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "expand": {
@@ -168729,10 +168908,12 @@
                       },
                       "privacy_policy_url": {
                         "description": "A link to the business’s publicly available privacy policy.",
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       "terms_of_service_url": {
                         "description": "A link to the business’s publicly available terms of service.",
+                        "maxLength": 2048,
                         "type": "string"
                       }
                     },
@@ -168747,6 +168928,7 @@
                   "default_return_url": {
                     "anyOf": [
                       {
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       {
@@ -169492,6 +169674,7 @@
                       "privacy_policy_url": {
                         "anyOf": [
                           {
+                            "maxLength": 2048,
                             "type": "string"
                           },
                           {
@@ -169506,6 +169689,7 @@
                       "terms_of_service_url": {
                         "anyOf": [
                           {
+                            "maxLength": 2048,
                             "type": "string"
                           },
                           {
@@ -169529,6 +169713,7 @@
                   "default_return_url": {
                     "anyOf": [
                       {
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       {
@@ -170252,6 +170437,7 @@
                             "properties": {
                               "return_url": {
                                 "description": "The URL the customer will be redirected to after the flow is completed.",
+                                "maxLength": 2048,
                                 "type": "string"
                               }
                             },
@@ -170561,6 +170747,7 @@
                   },
                   "return_url": {
                     "description": "The default URL to redirect customers to when they click on the portal's link to return to your website.",
+                    "maxLength": 2048,
                     "type": "string"
                   }
                 },
@@ -180072,6 +180259,7 @@
                           },
                           "url": {
                             "description": "The URL of the image. Required if `type` is `url` and disallowed otherwise.",
+                            "maxLength": 2048,
                             "type": "string"
                           }
                         },
@@ -180103,6 +180291,7 @@
                           },
                           "url": {
                             "description": "The URL of the image. Required if `type` is `url` and disallowed otherwise.",
+                            "maxLength": 2048,
                             "type": "string"
                           }
                         },
@@ -180132,6 +180321,7 @@
                   },
                   "cancel_url": {
                     "description": "If set, Checkout displays a back button and customers will be directed to this URL if they decide to cancel payment and return to your website. This parameter is not allowed if ui_mode is `embedded_page` or `elements`.",
+                    "maxLength": 5000,
                     "type": "string"
                   },
                   "client_reference_id": {
@@ -180232,6 +180422,7 @@
                                 ]
                               },
                               "maxItems": 200,
+                              "minItems": 1,
                               "type": "array"
                             }
                           },
@@ -180359,6 +180550,7 @@
                       ]
                     },
                     "maxItems": 3,
+                    "minItems": 1,
                     "type": "array"
                   },
                   "custom_payment_method_options": {
@@ -181405,6 +181597,7 @@
                                           "images": {
                                             "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                                             "items": {
+                                              "maxLength": 2048,
                                               "type": "string"
                                             },
                                             "type": "array"
@@ -181534,6 +181727,7 @@
                                   "tax_rates"
                                 ]
                               },
+                              "minItems": 1,
                               "type": "array"
                             },
                             "metadata": {
@@ -181737,6 +181931,7 @@
                                           "images": {
                                             "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                                             "items": {
+                                              "maxLength": 2048,
                                               "type": "string"
                                             },
                                             "type": "array"
@@ -182132,6 +182327,7 @@
                                 "images": {
                                   "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                                   "items": {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   "type": "array"
@@ -182838,6 +183034,7 @@
                               "custom_mandate_url": {
                                 "anyOf": [
                                   {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   {
@@ -185206,6 +185403,7 @@
                   },
                   "return_url": {
                     "description": "The URL to redirect your customer back to after they authenticate or cancel their payment on the\npayment method's app or site. This parameter is required if `ui_mode` is `embedded_page` or `elements`\nand redirect-based payment methods are enabled on the session.",
+                    "maxLength": 5000,
                     "type": "string"
                   },
                   "saved_payment_method_options": {
@@ -185744,6 +185942,7 @@
                       ]
                     },
                     "maxItems": 5,
+                    "minItems": 1,
                     "type": "array"
                   },
                   "submit_type": {
@@ -186140,6 +186339,7 @@
                   },
                   "success_url": {
                     "description": "The URL to which Stripe should send customers when payment or setup\nis complete.\nThis parameter is not allowed if ui_mode is `embedded_page` or `elements`. If you'd like to use\ninformation from the successful Checkout Session on your page, read the\nguide on [customizing your success page](https://docs.stripe.com/payments/checkout/custom-success-page).",
+                    "maxLength": 5000,
                     "type": "string"
                   },
                   "tax_id_collection": {
@@ -186735,6 +186935,7 @@
                                 "images": {
                                   "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                                   "items": {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   "type": "array"
@@ -187232,6 +187433,7 @@
                           ]
                         },
                         "maxItems": 5,
+                        "minItems": 1,
                         "type": "array"
                       },
                       {
@@ -187488,6 +187690,7 @@
                   },
                   "return_url": {
                     "description": "The URL to redirect your customer back to after they authenticate or cancel their payment on the\npayment method's app or site. This parameter is allowed and required if and only if you did not\nset the return URL during Checkout Session creation or in `checkout.confirm()` in Stripe.js.",
+                    "maxLength": 5000,
                     "type": "string"
                   },
                   "subscription_data": {
@@ -196509,6 +196712,7 @@
         "operationId": "GetCustomersCustomerCashBalanceTransactionsTransaction",
         "parameters": [
           {
+            "description": "The ID of the customer.",
             "in": "path",
             "name": "customer",
             "required": true,
@@ -198319,6 +198523,7 @@
         "operationId": "DeleteCustomersCustomerTaxExemptionsId",
         "parameters": [
           {
+            "description": "ID of the customer this tax exemption belongs to.",
             "in": "path",
             "name": "customer",
             "required": true,
@@ -198382,6 +198587,7 @@
         "operationId": "GetCustomersCustomerTaxExemptionsId",
         "parameters": [
           {
+            "description": "ID of the customer this tax exemption belongs to.",
             "in": "path",
             "name": "customer",
             "required": true,
@@ -200445,6 +200651,7 @@
                   },
                   "return_url": {
                     "description": "The URL to redirect your customer back to after they authenticate or complete a payment action. Required for redirect-based payment methods such as Affirm or Klarna.",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "risk_details": {
@@ -207434,7 +207641,7 @@
                     "type": "array"
                   },
                   "lock_duration": {
-                    "description": "The duration that you wish the quote to be locked for. The quote will be usable for the duration specified. The default is `none`. The maximum is 1 day.",
+                    "description": "The duration that you wish the quote to be locked for. The quote will be usable for the duration specified. The maximum is 1 day.",
                     "enum": [
                       "day",
                       "five_minutes",
@@ -209535,6 +209742,7 @@
                   },
                   "return_url": {
                     "description": "The URL that the user will be redirected to upon completing the verification flow.",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "type": {
@@ -222227,6 +222435,7 @@
                                 "images": {
                                   "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                                   "items": {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   "type": "array"
@@ -223506,6 +223715,7 @@
                           "images": {
                             "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                             "items": {
+                              "maxLength": 2048,
                               "type": "string"
                             },
                             "type": "array"
@@ -224688,6 +224898,7 @@
                                 "images": {
                                   "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                                   "items": {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   "type": "array"
@@ -239496,6 +239707,7 @@
                               "anyOf": [
                                 {
                                   "items": {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   "type": "array"
@@ -239598,6 +239810,7 @@
                             "url": {
                               "anyOf": [
                                 {
+                                  "maxLength": 2048,
                                   "type": "string"
                                 },
                                 {
@@ -239686,6 +239899,7 @@
                                       "custom_mandate_url": {
                                         "anyOf": [
                                           {
+                                            "maxLength": 2048,
                                             "type": "string"
                                           },
                                           {
@@ -242596,10 +242810,12 @@
                               "type": "string"
                             },
                             "maxItems": 21,
+                            "minItems": 1,
                             "type": "array"
                           },
                           "return_url": {
                             "description": "The URL to redirect the customer to after they authenticate their payment.",
+                            "maxLength": 2048,
                             "type": "string"
                           },
                           "statement_descriptor": {
@@ -243744,6 +243960,7 @@
                               "anyOf": [
                                 {
                                   "items": {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   "type": "array"
@@ -243846,6 +244063,7 @@
                             "url": {
                               "anyOf": [
                                 {
+                                  "maxLength": 2048,
                                   "type": "string"
                                 },
                                 {
@@ -243956,6 +244174,7 @@
                                           "custom_mandate_url": {
                                             "anyOf": [
                                               {
+                                                "maxLength": 2048,
                                                 "type": "string"
                                               },
                                               {
@@ -247015,11 +247234,13 @@
                               "type": "string"
                             },
                             "maxItems": 21,
+                            "minItems": 1,
                             "type": "array"
                           },
                           "return_url": {
                             "anyOf": [
                               {
+                                "maxLength": 2048,
                                 "type": "string"
                               },
                               {
@@ -257149,6 +257370,7 @@
                                   "custom_mandate_url": {
                                     "anyOf": [
                                       {
+                                        "maxLength": 2048,
                                         "type": "string"
                                       },
                                       {
@@ -264323,6 +264545,7 @@
                   },
                   "return_url": {
                     "description": "The URL to redirect your customer back to after they authenticate or cancel their payment on the payment method's app or site. If you'd prefer to redirect to a mobile application, you can alternatively supply an application URI scheme. This parameter can only be used with [`confirm=true`](https://docs.stripe.com/api/payment_intents/create#create_payment_intent-confirm).",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "secret_key_confirmation": {
@@ -271253,6 +271476,7 @@
                                   "custom_mandate_url": {
                                     "anyOf": [
                                       {
+                                        "maxLength": 2048,
                                         "type": "string"
                                       },
                                       {
@@ -289905,6 +290129,7 @@
                                   "custom_mandate_url": {
                                     "anyOf": [
                                       {
+                                        "maxLength": 2048,
                                         "type": "string"
                                       },
                                       {
@@ -297066,6 +297291,7 @@
                   },
                   "return_url": {
                     "description": "The URL to redirect your customer back to after they authenticate or cancel their payment on the payment method's app or site.\nIf you'd prefer to redirect to a mobile application, you can alternatively supply an application URI scheme.\nThis parameter is only used for cards and other redirect-based payment methods.",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "setup_future_usage": {
@@ -300028,6 +300254,7 @@
                         "properties": {
                           "url": {
                             "description": "The URL the customer will be redirected to after the purchase is complete. You can embed `{CHECKOUT_SESSION_ID}` into the URL to have the `id` of the completed [checkout session](https://docs.stripe.com/api/checkout/sessions/object#checkout_session_object-id) included.",
+                            "maxLength": 2048,
                             "type": "string"
                           }
                         },
@@ -300255,6 +300482,7 @@
                                 ]
                               },
                               "maxItems": 200,
+                              "minItems": 1,
                               "type": "array"
                             }
                           },
@@ -300382,6 +300610,7 @@
                       ]
                     },
                     "maxItems": 3,
+                    "minItems": 1,
                     "type": "array"
                   },
                   "custom_text": {
@@ -300774,6 +301003,7 @@
                                 "images": {
                                   "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                                   "items": {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   "type": "array"
@@ -301566,6 +301796,7 @@
                       ]
                     },
                     "maxItems": 5,
+                    "minItems": 1,
                     "type": "array"
                   },
                   "submit_type": {
@@ -302086,6 +302317,7 @@
                         "properties": {
                           "url": {
                             "description": "The URL the customer will be redirected to after the purchase is complete. You can embed `{CHECKOUT_SESSION_ID}` into the URL to have the `id` of the completed [checkout session](https://docs.stripe.com/api/checkout/sessions/object#checkout_session_object-id) included.",
+                            "maxLength": 2048,
                             "type": "string"
                           }
                         },
@@ -302293,6 +302525,7 @@
                                     ]
                                   },
                                   "maxItems": 200,
+                                  "minItems": 1,
                                   "type": "array"
                                 }
                               },
@@ -302420,6 +302653,7 @@
                           ]
                         },
                         "maxItems": 3,
+                        "minItems": 1,
                         "type": "array"
                       },
                       {
@@ -303607,6 +303841,7 @@
                           ]
                         },
                         "maxItems": 5,
+                        "minItems": 1,
                         "type": "array"
                       },
                       {
@@ -313821,6 +314056,7 @@
                       ]
                     },
                     "maxItems": 1,
+                    "minItems": 1,
                     "type": "array"
                   },
                   "expand": {
@@ -313967,6 +314203,7 @@
                               ]
                             },
                             "maxItems": 50,
+                            "minItems": 2,
                             "type": "array"
                           }
                         },
@@ -314291,6 +314528,7 @@
                               ]
                             },
                             "maxItems": 50,
+                            "minItems": 2,
                             "type": "array"
                           }
                         },
@@ -321528,6 +321766,87 @@
         "x-stableId": "retrieve_pricing_experiment"
       }
     },
+    "/v1/pricing_experiments/{id}/resolve": {
+      "post": {
+        "description": "<p>Resolves a visitor’s assignment for a pricing experiment and returns the Price to show. The first qualified\nresolution records the visitor’s exposure, and repeat calls with the same visitor return the same assignment\nuntil the experiment ends.</p>",
+        "operationId": "PostPricingExperimentsIdResolve",
+        "parameters": [
+          {
+            "description": "The ID of the pricing experiment to resolve.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "visitor": {
+                    "description": "A stable, opaque identifier for the visitor, such as a first-party cookie value. Don't send direct\nidentifiers such as email addresses. Stripe stores only a keyed hash scoped to your account, mode and this\nexperiment, and never returns the value.",
+                    "maxLength": 255,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "visitor"
+                ],
+                "type": "object",
+                "x-stripeMostCommon": [
+                  "visitor"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pricing_experiment_assignment"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Resolve a pricing experiment",
+        "x-stableId": "resolve_pricing_experiment"
+      }
+    },
     "/v1/privacy/redaction_jobs": {
       "get": {
         "description": "<p>Returns a list of redaction jobs.</p>",
@@ -323468,6 +323787,7 @@
                   "images": {
                     "description": "A list of up to 8 URLs of images for this product, meant to be displayable to the customer.",
                     "items": {
+                      "maxLength": 2048,
                       "type": "string"
                     },
                     "type": "array"
@@ -324159,6 +324479,7 @@
                     "anyOf": [
                       {
                         "items": {
+                          "maxLength": 2048,
                           "type": "string"
                         },
                         "type": "array"
@@ -324369,6 +324690,7 @@
                   "url": {
                     "anyOf": [
                       {
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       {
@@ -338956,6 +339278,7 @@
                       "rejected_by",
                       "rejected_on",
                       "rejected_reason",
+                      "related_to",
                       "reported_outcomes",
                       "reporting_categories",
                       "reporting_category",
@@ -343077,6 +343400,7 @@
                               "custom_mandate_url": {
                                 "anyOf": [
                                   {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   {
@@ -344346,6 +344670,7 @@
                   },
                   "return_url": {
                     "description": "The URL to redirect your customer back to after they authenticate or cancel their payment on the payment method's app or site. To redirect to a mobile application, you can alternatively supply an application URI scheme. This parameter can only be used with [`confirm=true`](https://docs.stripe.com/api/setup_intents/create#create_setup_intent-confirm).",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "setup_details": {
@@ -346220,6 +346545,7 @@
                               "custom_mandate_url": {
                                 "anyOf": [
                                   {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   {
@@ -349287,6 +349613,7 @@
                               "custom_mandate_url": {
                                 "anyOf": [
                                   {
+                                    "maxLength": 2048,
                                     "type": "string"
                                   },
                                   {
@@ -350556,6 +350883,7 @@
                   },
                   "return_url": {
                     "description": "The URL to redirect your customer back to after they authenticate on the payment method's app or site.\nIf you'd prefer to redirect to a mobile application, you can alternatively supply an application URI scheme.\nThis parameter is only used for cards and other redirect-based payment methods.",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "setup_details": {
@@ -350909,6 +351237,7 @@
                   },
                   "return_url": {
                     "description": "If the customer does not exit their browser while authenticating, they will be redirected to this specified URL after completion.",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "seller_details": {
@@ -352461,6 +352790,7 @@
                     "properties": {
                       "return_url": {
                         "description": "The URL you provide to redirect the customer back to you after they authenticated their payment. It can use your application URI scheme in the context of a mobile application.",
+                        "maxLength": 2048,
                         "type": "string"
                       }
                     },
@@ -353292,6 +353622,7 @@
             "x-stripeLessCommon": true
           },
           {
+            "description": "The ID of the source.",
             "in": "path",
             "name": "source",
             "required": true,
@@ -353389,7 +353720,9 @@
             },
             "description": "Error response."
           }
-        }
+        },
+        "summary": "List source transactions",
+        "x-stableId": "list_source_transactions"
       }
     },
     "/v1/sources/{source}/verify": {
@@ -369028,6 +369361,7 @@
                         "tax_code"
                       ]
                     },
+                    "minItems": 1,
                     "type": "array"
                   },
                   "ship_from_details": {
@@ -378805,6 +379139,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -378813,6 +379148,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -378837,6 +379173,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -378845,6 +379182,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -378869,6 +379207,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -378877,6 +379216,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -378901,6 +379241,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -378909,6 +379250,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -378933,6 +379275,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -378941,6 +379284,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -378965,6 +379309,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -378973,6 +379318,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -378997,6 +379343,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379005,6 +379352,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379029,6 +379377,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379037,6 +379386,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379061,6 +379411,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379069,6 +379420,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379093,6 +379445,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379101,6 +379454,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379125,6 +379479,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379133,6 +379488,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379157,6 +379513,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379165,6 +379522,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379189,6 +379547,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379197,6 +379556,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379221,6 +379581,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379229,6 +379590,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379253,6 +379615,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379261,6 +379624,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379285,6 +379649,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379293,6 +379658,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379317,6 +379683,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379325,6 +379692,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379349,6 +379717,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379357,6 +379726,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379381,6 +379751,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379389,6 +379760,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379413,6 +379785,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379421,6 +379794,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -379445,6 +379819,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -379453,6 +379828,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380345,6 +380721,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380353,6 +380730,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380377,6 +380755,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380385,6 +380764,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380409,6 +380789,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380417,6 +380798,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380441,6 +380823,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380449,6 +380832,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380473,6 +380857,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380481,6 +380866,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380505,6 +380891,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380513,6 +380900,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380537,6 +380925,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380545,6 +380934,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380569,6 +380959,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380577,6 +380968,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380601,6 +380993,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380609,6 +381002,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380633,6 +381027,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380641,6 +381036,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380665,6 +381061,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380673,6 +381070,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380697,6 +381095,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380705,6 +381104,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380729,6 +381129,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380737,6 +381138,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380761,6 +381163,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380769,6 +381172,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380793,6 +381197,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380801,6 +381206,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380825,6 +381231,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380833,6 +381240,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380857,6 +381265,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380865,6 +381274,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380889,6 +381299,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380897,6 +381308,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380921,6 +381333,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380929,6 +381342,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380953,6 +381367,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380961,6 +381376,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -380985,6 +381401,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "percentages": {
@@ -380993,6 +381410,7 @@
                                   "type": "integer"
                                 },
                                 "maxItems": 3,
+                                "minItems": 3,
                                 "type": "array"
                               },
                               "smart_tip_threshold": {
@@ -383966,6 +384384,7 @@
                     "properties": {
                       "return_url": {
                         "description": "The URL to redirect your customer back to after they authenticate or cancel their payment on the payment method's app or site. If you'd prefer to redirect to a mobile application, you can alternatively supply an application URI scheme.",
+                        "maxLength": 2048,
                         "type": "string"
                       }
                     },
@@ -384110,6 +384529,7 @@
                       },
                       "return_url": {
                         "description": "The URL to redirect your customer back to after they authenticate or cancel their payment on the payment method's app or site. If you'd prefer to redirect to a mobile application, you can alternatively supply an application URI scheme.",
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       "skip_tipping": {
@@ -386467,6 +386887,7 @@
                   },
                   "return_url": {
                     "description": "Return URL used to confirm the Intent.",
+                    "maxLength": 2048,
                     "type": "string"
                   },
                   "setup_future_usage": {
@@ -405631,6 +406052,7 @@
                   },
                   "url": {
                     "description": "The URL of the webhook endpoint.",
+                    "maxLength": 2048,
                     "type": "string"
                   }
                 },
@@ -406213,6 +406635,7 @@
                   },
                   "url": {
                     "description": "The URL of the webhook endpoint.",
+                    "maxLength": 2048,
                     "type": "string"
                   }
                 },
