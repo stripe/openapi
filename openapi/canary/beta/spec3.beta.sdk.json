@@ -4074,6 +4074,7 @@
               "bank_account_unusable",
               "bank_account_unverified",
               "bank_account_verification_failed",
+              "billing_cycle_anchor_invalid_timestamp",
               "billing_invalid_mandate",
               "bitcoin_upgrade_required",
               "capability_not_active",
@@ -5435,6 +5436,15 @@
             "format": "currency",
             "type": "string"
           },
+          "for_currency_conversion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/balance_for_currency_conversion"
+              }
+            ],
+            "description": "Funds eligible for [currency conversion](https://docs.stripe.com/api/v2/money-management/currency-conversions?api-version=preview).",
+            "nullable": true
+          },
           "source_types": {
             "$ref": "#/components/schemas/balance_amount_by_source_type"
           }
@@ -5446,11 +5456,13 @@
         "title": "BalanceAmountAvailable",
         "type": "object",
         "x-expandableFields": [
+          "for_currency_conversion",
           "source_types"
         ],
         "x-stripeMostCommon": [
           "amount",
           "currency",
+          "for_currency_conversion",
           "source_types"
         ]
       },
@@ -5573,6 +5585,34 @@
         "x-stripeMostCommon": [
           "available",
           "pending"
+        ]
+      },
+      "balance_for_currency_conversion": {
+        "description": "",
+        "properties": {
+          "amount": {
+            "description": "Balance amount eligible for conversion.",
+            "type": "integer"
+          },
+          "to_currencies": {
+            "description": "Supported destination currencies.",
+            "items": {
+              "format": "currency",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount",
+          "to_currencies"
+        ],
+        "title": "BalanceForCurrencyConversion",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "amount",
+          "to_currencies"
         ]
       },
       "balance_net_available": {
@@ -24534,6 +24574,48 @@
           "in_package": "Terminal"
         }
       },
+      "deleted_terminal.device_deploy_group": {
+        "description": "",
+        "properties": {
+          "deleted": {
+            "description": "Always true for a deleted object",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Unique identifier for the object.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "object": {
+            "description": "String representing the object's type. Objects of the same type share the same value.",
+            "enum": [
+              "terminal.device_deploy_group"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "id",
+          "object"
+        ],
+        "title": "TerminalDeviceDeployGroupDeletedDeviceDeployGroup",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-resourceId": "deleted_terminal.device_deploy_group",
+        "x-stripeMostCommon": [
+          "deleted",
+          "id",
+          "object"
+        ],
+        "x-stripeResource": {
+          "class_name": "DeletedDeviceDeployGroup",
+          "in_package": "Terminal"
+        }
+      },
       "deleted_terminal.location": {
         "description": "",
         "properties": {
@@ -27375,9 +27457,14 @@
               "tax.settings.updated",
               "tax_rate.created",
               "tax_rate.updated",
+              "terminal.device_asset_version.app_review_approved",
+              "terminal.device_asset_version.app_review_rejected",
               "terminal.reader.action_failed",
               "terminal.reader.action_succeeded",
               "terminal.reader.action_updated",
+              "terminal.reader.deployment_deferred",
+              "terminal.reader.deployment_failed",
+              "terminal.reader.deployment_succeeded",
               "test_helpers.test_clock.advancing",
               "test_helpers.test_clock.created",
               "test_helpers.test_clock.deleted",
@@ -30791,11 +30878,11 @@
           "type": {
             "description": "The transaction type for which the FX Quote will be used.",
             "enum": [
+              "currency_conversion",
               "payment",
               "transfer"
             ],
-            "type": "string",
-            "x-stripeBypassValidation": true
+            "type": "string"
           }
         },
         "required": [
@@ -52160,6 +52247,15 @@
             "nullable": true,
             "type": "string"
           },
+          "failure_details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/payments_primitives_payment_records_resource_failure_details"
+              }
+            ],
+            "description": "Information about why this payment attempt failed.",
+            "nullable": true
+          },
           "id": {
             "description": "Unique identifier for the object.",
             "maxLength": 5000,
@@ -52254,6 +52350,7 @@
           "amount_refunded",
           "amount_requested",
           "customer_details",
+          "failure_details",
           "payment_method_details",
           "processor_details",
           "shipping_details"
@@ -60104,7 +60201,7 @@
           "managed_payments": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/payment_pages_checkout_session_managed_payments"
+                "$ref": "#/components/schemas/smor_resource_managed_payments"
               }
             ],
             "description": "Settings for Managed Payments for this Payment Link and resulting [CheckoutSessions](/api/checkout/sessions/object), [PaymentIntents](/api/payment_intents/object), [Invoices](/api/invoices/object), and [Subscriptions](/api/subscriptions/object).",
@@ -76123,6 +76220,15 @@
             "nullable": true,
             "type": "string"
           },
+          "failure_details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/payments_primitives_payment_records_resource_failure_details"
+              }
+            ],
+            "description": "Information about why the latest payment attempt failed.",
+            "nullable": true
+          },
           "id": {
             "description": "Unique identifier for the object.",
             "maxLength": 5000,
@@ -76217,6 +76323,7 @@
           "amount_refunded",
           "amount_requested",
           "customer_details",
+          "failure_details",
           "payment_method_details",
           "processor_details",
           "shipping_details"
@@ -76777,6 +76884,52 @@
           "email",
           "name",
           "phone"
+        ]
+      },
+      "payments_primitives_payment_records_resource_failure_details": {
+        "description": "Details about why a payment attempt failed.",
+        "properties": {
+          "code": {
+            "description": "For some errors that could be handled programmatically, a short string indicating the [error code](https://docs.stripe.com/error-codes) reported.",
+            "maxLength": 5000,
+            "nullable": true,
+            "type": "string"
+          },
+          "decline_code": {
+            "description": "The normalized Stripe [decline code](https://docs.stripe.com/declines/codes) for the failure, if available. Adds detail to `code`, which is the main reason for the failure. Mostly present for card declines.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "message": {
+            "description": "A human-readable message providing more details about the error. For card errors, these messages can be shown to your users.",
+            "maxLength": 5000,
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "description": "The type of failure that occurred",
+            "enum": [
+              "authentication_failed",
+              "authorization_failed",
+              "authorization_partially_failed",
+              "capture_failed"
+            ],
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Failure Detail",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "code",
+          "decline_code",
+          "message",
+          "type"
         ]
       },
       "payments_primitives_payment_records_resource_payment_method_alma_details_resource_installments": {
@@ -88409,6 +88562,26 @@
               ]
             }
           },
+          "payment_record": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/payment_record"
+              }
+            ],
+            "description": "ID of the PaymentRecord associated with the payment that has been refunded.",
+            "nullable": true,
+            "x-expansionResources": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/payment_record"
+                }
+              ]
+            }
+          },
           "pending_reason": {
             "description": "Provides the reason for why the refund is pending. Possible values are: `processing`, `insufficient_funds`, or `charge_pending`.",
             "enum": [
@@ -88518,6 +88691,7 @@
           "next_action",
           "payment_intent",
           "payment_method",
+          "payment_record",
           "presentment_details",
           "source_transfer_reversal",
           "transfer_reversal"
@@ -108059,6 +108233,739 @@
           "in_package": "Terminal"
         }
       },
+      "terminal.deploy_plan": {
+        "description": "A DeployPlan includes deployment instructions and to-be-deployed assets for a given deploy group.",
+        "properties": {
+          "activated_rollout_stages": {
+            "description": "List of activated rollout stages and device counts. For non-progressive plans, `rollout_percent` defaults to `100` and device counts default to `0`. `0` means the count is unavailable, not that no devices checked for or received updates. To see device counts by stage for your next deployment, create a new plan with progressive rollout.",
+            "items": {
+              "$ref": "#/components/schemas/terminal_deploy_plan_deploy_plan_resource_rollout_stage_info"
+            },
+            "type": "array"
+          },
+          "created": {
+            "description": "Time at which the object was created. Measured in seconds since the Unix epoch.",
+            "format": "unix-time",
+            "type": "integer"
+          },
+          "current_rollout_stage": {
+            "$ref": "#/components/schemas/terminal_deploy_plan_deploy_plan_resource_rollout_stage_info"
+          },
+          "description": {
+            "description": "Detailed explanation about changes brought by this deploy plan",
+            "maxLength": 5000,
+            "nullable": true,
+            "type": "string"
+          },
+          "device_asset_versions_to_install": {
+            "description": "A list of IDs of DeviceAssetVersion objects to install.",
+            "items": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "device_assets_to_uninstall": {
+            "description": "A list of IDs of DeviceAsset objects to uninstall. Any version of this asset will be uninstalled.",
+            "items": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "device_deploy_group": {
+            "description": "The ID of DeviceDeployGroup this deploy plan points to",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "id": {
+            "description": "Unique identifier for the object.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "install_deploy_statuses": {
+            "description": "Aggregate installation status for each DeviceAssetVersion in this deploy plan. Defaults to an empty array when stats are unavailable.",
+            "items": {
+              "$ref": "#/components/schemas/terminal_deploy_plan_deploy_plan_resource_installation_status"
+            },
+            "type": "array"
+          },
+          "livemode": {
+            "description": "If the object exists in live mode, the value is `true`. Otherwise, the value is `false`, including for objects in a sandbox.",
+            "type": "boolean"
+          },
+          "mandatory_update_configuration": {
+            "$ref": "#/components/schemas/terminal_deploy_plan_deploy_plan_resource_mandatory_update_configuration_v2"
+          },
+          "name": {
+            "description": "Brief explanation about changes brought by this deploy plan",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "object": {
+            "description": "String representing the object's type. Objects of the same type share the same value.",
+            "enum": [
+              "terminal.deploy_plan"
+            ],
+            "type": "string"
+          },
+          "preferred_device_assets": {
+            "$ref": "#/components/schemas/terminal_preferred_device_assets_v2"
+          },
+          "rollout_percentages": {
+            "description": "List of stages in percentages which deploy plan should follow",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "The current status of the deploy plan.",
+            "enum": [
+              "active",
+              "canceled",
+              "completed",
+              "paused",
+              "submitted"
+            ],
+            "type": "string"
+          },
+          "total_device_count": {
+            "description": "Total device count affected by this deploy plan. Defaults to 0 when stats are unavailable.",
+            "type": "integer"
+          },
+          "uninstall_deploy_statuses": {
+            "description": "Aggregate uninstallation status for each DeviceAsset in this deploy plan. Defaults to an empty array when stats are unavailable.",
+            "items": {
+              "$ref": "#/components/schemas/terminal_deploy_plan_deploy_plan_resource_uninstallation_status"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "activated_rollout_stages",
+          "created",
+          "current_rollout_stage",
+          "description",
+          "device_asset_versions_to_install",
+          "device_assets_to_uninstall",
+          "device_deploy_group",
+          "id",
+          "install_deploy_statuses",
+          "livemode",
+          "mandatory_update_configuration",
+          "name",
+          "object",
+          "preferred_device_assets",
+          "rollout_percentages",
+          "status",
+          "total_device_count",
+          "uninstall_deploy_statuses"
+        ],
+        "title": "DeployPlan",
+        "type": "object",
+        "x-expandableFields": [
+          "activated_rollout_stages",
+          "current_rollout_stage",
+          "install_deploy_statuses",
+          "mandatory_update_configuration",
+          "preferred_device_assets",
+          "uninstall_deploy_statuses"
+        ],
+        "x-resourceId": "terminal.deploy_plan",
+        "x-stableId": "terminal_deploy_plan",
+        "x-stripeMostCommon": [
+          "activated_rollout_stages",
+          "created",
+          "current_rollout_stage",
+          "description",
+          "device_asset_versions_to_install",
+          "device_assets_to_uninstall",
+          "device_deploy_group",
+          "id",
+          "install_deploy_statuses",
+          "livemode",
+          "mandatory_update_configuration",
+          "name",
+          "object",
+          "preferred_device_assets",
+          "rollout_percentages",
+          "status",
+          "total_device_count",
+          "uninstall_deploy_statuses"
+        ],
+        "x-stripeOperations": [
+          {
+            "method_name": "list",
+            "method_on": "service",
+            "method_type": "list",
+            "operation": "get",
+            "path": "/v1/terminal/deploy_plans"
+          },
+          {
+            "method_name": "retrieve",
+            "method_on": "service",
+            "method_type": "retrieve",
+            "operation": "get",
+            "path": "/v1/terminal/deploy_plans/{deploy_plan}"
+          },
+          {
+            "method_name": "create",
+            "method_on": "service",
+            "method_type": "create",
+            "operation": "post",
+            "path": "/v1/terminal/deploy_plans"
+          },
+          {
+            "method_name": "activate",
+            "method_on": "service",
+            "method_type": "custom",
+            "operation": "post",
+            "path": "/v1/terminal/deploy_plans/{deploy_plan}/activate"
+          },
+          {
+            "method_name": "advance",
+            "method_on": "service",
+            "method_type": "custom",
+            "operation": "post",
+            "path": "/v1/terminal/deploy_plans/{deploy_plan}/advance"
+          },
+          {
+            "method_name": "pause",
+            "method_on": "service",
+            "method_type": "custom",
+            "operation": "post",
+            "path": "/v1/terminal/deploy_plans/{deploy_plan}/pause"
+          }
+        ],
+        "x-stripeResource": {
+          "class_name": "DeployPlan",
+          "has_collection_class": true,
+          "in_package": "Terminal"
+        }
+      },
+      "terminal.device_asset": {
+        "description": "A DeviceAsset includes metadata to define an asset class for a device.",
+        "properties": {
+          "android_apk": {
+            "$ref": "#/components/schemas/terminal_device_asset_device_asset_resource_android_apk"
+          },
+          "created": {
+            "description": "Time at which the object was created. Measured in seconds since the Unix epoch.",
+            "format": "unix-time",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Unique identifier for the object.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "livemode": {
+            "description": "If the object exists in live mode, the value is `true`. Otherwise, the value is `false`, including for objects in a sandbox.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Name of this device asset",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "object": {
+            "description": "String representing the object's type. Objects of the same type share the same value.",
+            "enum": [
+              "terminal.device_asset"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "Status of this device asset",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "type": "string",
+            "x-stripeEnum": {
+              "kind": "open",
+              "values": [
+                {
+                  "description": "The device asset is active.",
+                  "value": "active"
+                },
+                {
+                  "description": "The device asset is archived.",
+                  "value": "archived"
+                }
+              ]
+            }
+          },
+          "type": {
+            "description": "Type of this device asset",
+            "enum": [
+              "android_apk"
+            ],
+            "type": "string",
+            "x-stripeEnum": {
+              "kind": "open",
+              "values": [
+                {
+                  "description": "The device asset is an Android APK application package.",
+                  "value": "android_apk"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "created",
+          "id",
+          "livemode",
+          "name",
+          "object",
+          "status",
+          "type"
+        ],
+        "title": "DeviceAsset",
+        "type": "object",
+        "x-expandableFields": [
+          "android_apk"
+        ],
+        "x-resourceId": "terminal.device_asset",
+        "x-stableId": "terminal_device_asset",
+        "x-stripeMostCommon": [
+          "android_apk",
+          "created",
+          "id",
+          "livemode",
+          "name",
+          "object",
+          "status",
+          "type"
+        ],
+        "x-stripeOperations": [
+          {
+            "method_name": "list",
+            "method_on": "service",
+            "method_type": "list",
+            "operation": "get",
+            "path": "/v1/terminal/device_assets"
+          },
+          {
+            "method_name": "retrieve",
+            "method_on": "service",
+            "method_type": "retrieve",
+            "operation": "get",
+            "path": "/v1/terminal/device_assets/{device_asset}"
+          },
+          {
+            "method_name": "create",
+            "method_on": "service",
+            "method_type": "create",
+            "operation": "post",
+            "path": "/v1/terminal/device_assets"
+          },
+          {
+            "method_name": "archive",
+            "method_on": "service",
+            "method_type": "custom",
+            "operation": "post",
+            "path": "/v1/terminal/device_assets/{device_asset}/archive"
+          },
+          {
+            "method_name": "unarchive",
+            "method_on": "service",
+            "method_type": "custom",
+            "operation": "post",
+            "path": "/v1/terminal/device_assets/{device_asset}/unarchive"
+          }
+        ],
+        "x-stripeResource": {
+          "class_name": "DeviceAsset",
+          "has_collection_class": true,
+          "in_package": "Terminal"
+        }
+      },
+      "terminal.device_asset_version": {
+        "description": "A DeviceAssetVersion defines a unique version of a DeviceAsset.",
+        "properties": {
+          "android_apk": {
+            "$ref": "#/components/schemas/terminal_device_asset_version_device_asset_version_resource_android_apk"
+          },
+          "compatible_device_types": {
+            "description": "List of compatible device types for this object",
+            "items": {
+              "enum": [
+                "stripe_s700",
+                "stripe_s700_devkit",
+                "stripe_s710",
+                "stripe_s710_devkit",
+                "stripe_t600",
+                "stripe_t600_devkit",
+                "verifone_ux700",
+                "verifone_ux700_devkit",
+                "verifone_v660p",
+                "verifone_v660p_devkit"
+              ],
+              "type": "string",
+              "x-stripeBypassValidation": true
+            },
+            "type": "array"
+          },
+          "created": {
+            "description": "Time at which the object was created. Measured in seconds since the Unix epoch.",
+            "format": "unix-time",
+            "type": "integer"
+          },
+          "device_asset": {
+            "description": "ID of this object's DeviceAsset",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "file": {
+            "description": "ID of the File containing the APK used to create this DeviceAssetVersion.",
+            "maxLength": 5000,
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "Unique identifier for the object.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "livemode": {
+            "description": "If the object exists in live mode, the value is `true`. Otherwise, the value is `false`, including for objects in a sandbox.",
+            "type": "boolean"
+          },
+          "object": {
+            "description": "String representing the object's type. Objects of the same type share the same value.",
+            "enum": [
+              "terminal.device_asset_version"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "The status of this device asset version.",
+            "enum": [
+              "approved",
+              "archived",
+              "awaiting_review",
+              "rejected"
+            ],
+            "type": "string",
+            "x-stripeBypassValidation": true,
+            "x-stripeEnum": {
+              "kind": "open",
+              "values": [
+                {
+                  "description": "The device asset version is approved.",
+                  "value": "approved"
+                },
+                {
+                  "description": "The device asset version is archived.",
+                  "value": "archived"
+                },
+                {
+                  "description": "The device asset version is awaiting review.",
+                  "value": "awaiting_review"
+                },
+                {
+                  "description": "The device asset version is rejected.",
+                  "value": "rejected"
+                }
+              ]
+            }
+          },
+          "type": {
+            "description": "The asset type of the File object used when creating this object",
+            "enum": [
+              "android_apk"
+            ],
+            "type": "string",
+            "x-stripeEnum": {
+              "kind": "open",
+              "values": [
+                {
+                  "description": "The device asset is an Android APK application package.",
+                  "value": "android_apk"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "compatible_device_types",
+          "created",
+          "device_asset",
+          "file",
+          "id",
+          "livemode",
+          "object",
+          "status",
+          "type"
+        ],
+        "title": "DeviceAssetVersion",
+        "type": "object",
+        "x-expandableFields": [
+          "android_apk"
+        ],
+        "x-resourceId": "terminal.device_asset_version",
+        "x-stableId": "terminal_device_asset_version",
+        "x-stripeMostCommon": [
+          "android_apk",
+          "compatible_device_types",
+          "created",
+          "device_asset",
+          "file",
+          "id",
+          "livemode",
+          "object",
+          "status",
+          "type"
+        ],
+        "x-stripeOperations": [
+          {
+            "method_name": "list",
+            "method_on": "service",
+            "method_type": "list",
+            "operation": "get",
+            "path": "/v1/terminal/device_asset_versions"
+          },
+          {
+            "method_name": "retrieve",
+            "method_on": "service",
+            "method_type": "retrieve",
+            "operation": "get",
+            "path": "/v1/terminal/device_asset_versions/{device_asset_version}"
+          },
+          {
+            "method_name": "create",
+            "method_on": "service",
+            "method_type": "create",
+            "operation": "post",
+            "path": "/v1/terminal/device_asset_versions"
+          },
+          {
+            "method_name": "update",
+            "method_on": "service",
+            "method_type": "update",
+            "operation": "post",
+            "path": "/v1/terminal/device_asset_versions/{device_asset_version}"
+          },
+          {
+            "method_name": "archive",
+            "method_on": "service",
+            "method_type": "custom",
+            "operation": "post",
+            "path": "/v1/terminal/device_asset_versions/{device_asset_version}/archive"
+          },
+          {
+            "method_name": "unarchive",
+            "method_on": "service",
+            "method_type": "custom",
+            "operation": "post",
+            "path": "/v1/terminal/device_asset_versions/{device_asset_version}/unarchive"
+          }
+        ],
+        "x-stripeResource": {
+          "class_name": "DeviceAssetVersion",
+          "has_collection_class": true,
+          "in_package": "Terminal"
+        }
+      },
+      "terminal.device_asset_version.app_review_approved": {
+        "description": "Occurs whenever a device asset version has been reviewed and approved.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/terminal.device_asset_version"
+          }
+        },
+        "required": [
+          "object"
+        ],
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeEvent": {
+          "type": "terminal.device_asset_version.app_review_approved"
+        }
+      },
+      "terminal.device_asset_version.app_review_rejected": {
+        "description": "Occurs whenever a device asset version has been reviewed and rejected.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/terminal.device_asset_version"
+          }
+        },
+        "required": [
+          "object"
+        ],
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeEvent": {
+          "type": "terminal.device_asset_version.app_review_rejected"
+        }
+      },
+      "terminal.device_deploy_group": {
+        "description": "A device deploy group represents the deployable device assets for a set of readers with the same device type at a particular location.",
+        "properties": {
+          "compatible_device_types": {
+            "description": "List of compatible device types for this deploy group",
+            "items": {
+              "enum": [
+                "stripe_s700",
+                "stripe_s700_devkit",
+                "stripe_s710",
+                "stripe_s710_devkit",
+                "stripe_t600",
+                "stripe_t600_devkit",
+                "verifone_ux700",
+                "verifone_ux700_devkit",
+                "verifone_v660p",
+                "verifone_v660p_devkit"
+              ],
+              "type": "string",
+              "x-stripeBypassValidation": true
+            },
+            "type": "array"
+          },
+          "connected_devices_last_24_hours_count": {
+            "description": "Number of devices served assets from this device deploy group within the last 24 hours.",
+            "type": "integer"
+          },
+          "created": {
+            "description": "Time at which the object was created. Measured in seconds since the Unix epoch.",
+            "format": "unix-time",
+            "type": "integer"
+          },
+          "current_device_asset_versions": {
+            "description": "A list of device asset versions currently in this device deploy group",
+            "items": {
+              "anyOf": [
+                {
+                  "maxLength": 5000,
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/terminal.device_asset_version"
+                }
+              ],
+              "x-expansionResources": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/terminal.device_asset_version"
+                  }
+                ]
+              }
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "Unique identifier for the object.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "is_default": {
+            "description": "Whether or not this is the default device deploy group",
+            "type": "boolean"
+          },
+          "livemode": {
+            "description": "If the object exists in live mode, the value is `true`. Otherwise, the value is `false`, including for objects in a sandbox.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Name of this device deploy group",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "object": {
+            "description": "String representing the object's type. Objects of the same type share the same value.",
+            "enum": [
+              "terminal.device_deploy_group"
+            ],
+            "type": "string"
+          },
+          "preferred_device_assets": {
+            "$ref": "#/components/schemas/terminal_preferred_device_assets_v2"
+          },
+          "total_device_count": {
+            "description": "Number of devices assigned to this device deploy group.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "compatible_device_types",
+          "connected_devices_last_24_hours_count",
+          "created",
+          "current_device_asset_versions",
+          "id",
+          "is_default",
+          "livemode",
+          "name",
+          "object",
+          "preferred_device_assets",
+          "total_device_count"
+        ],
+        "title": "DeviceDeployGroup",
+        "type": "object",
+        "x-expandableFields": [
+          "current_device_asset_versions",
+          "preferred_device_assets"
+        ],
+        "x-resourceId": "terminal.device_deploy_group",
+        "x-stableId": "terminal_device_deploy_group",
+        "x-stripeMostCommon": [
+          "compatible_device_types",
+          "connected_devices_last_24_hours_count",
+          "created",
+          "current_device_asset_versions",
+          "id",
+          "is_default",
+          "livemode",
+          "name",
+          "object",
+          "preferred_device_assets",
+          "total_device_count"
+        ],
+        "x-stripeOperations": [
+          {
+            "method_name": "delete",
+            "method_on": "service",
+            "method_type": "delete",
+            "operation": "delete",
+            "path": "/v1/terminal/device_deploy_groups/{device_deploy_group}"
+          },
+          {
+            "method_name": "list",
+            "method_on": "service",
+            "method_type": "list",
+            "operation": "get",
+            "path": "/v1/terminal/device_deploy_groups"
+          },
+          {
+            "method_name": "retrieve",
+            "method_on": "service",
+            "method_type": "retrieve",
+            "operation": "get",
+            "path": "/v1/terminal/device_deploy_groups/{device_deploy_group}"
+          },
+          {
+            "method_name": "create",
+            "method_on": "service",
+            "method_type": "create",
+            "operation": "post",
+            "path": "/v1/terminal/device_deploy_groups"
+          },
+          {
+            "method_name": "update",
+            "method_on": "service",
+            "method_type": "update",
+            "operation": "post",
+            "path": "/v1/terminal/device_deploy_groups/{device_deploy_group}"
+          }
+        ],
+        "x-stripeResource": {
+          "class_name": "DeviceDeployGroup",
+          "has_collection_class": true,
+          "in_package": "Terminal"
+        }
+      },
       "terminal.location": {
         "description": "A Location represents a grouping of readers.\n\nRelated guide: [Fleet management](https://docs.stripe.com/terminal/fleet/locations)",
         "properties": {
@@ -108075,6 +108982,19 @@
             "description": "The ID of a configuration that will be used to customize all readers in this location.",
             "maxLength": 5000,
             "type": "string"
+          },
+          "device_deploy_group_details": {
+            "additionalProperties": true,
+            "description": "A hash with key as device_type, value as ID of a device deploy group.",
+            "type": "object"
+          },
+          "device_deploy_groups": {
+            "description": "An array of device deploy groups.",
+            "items": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "type": "array"
           },
           "display_name": {
             "description": "The display name of the location.",
@@ -108265,6 +109185,35 @@
             "description": "The most recent action performed by the reader.",
             "nullable": true
           },
+          "deployment_details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/terminal_reader_reader_resource_deployment_details"
+              }
+            ],
+            "description": "Details about the last deployment for this Reader.",
+            "nullable": true
+          },
+          "device_deploy_group": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/terminal.device_deploy_group"
+              }
+            ],
+            "description": "The DeviceDeployGroup which this reader belongs to.",
+            "nullable": true,
+            "x-expansionResources": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/terminal.device_deploy_group"
+                }
+              ]
+            }
+          },
           "device_health": {
             "description": "The reported device health of the reader. Device health is currently available only for smart readers. `needs_attention` indicates a reported security issue. Informational only, reports can originate from unauthenticated devices, so this field should not be used to block payments or money movement.",
             "enum": [
@@ -108409,6 +109358,15 @@
             "maxLength": 5000,
             "type": "string"
           },
+          "software": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/terminal_reader_reader_resource_software"
+              }
+            ],
+            "description": "A description of software versions on this reader.",
+            "nullable": true
+          },
           "status": {
             "description": "The networking status of the reader. This value is `null` for mobile readers. We do not recommend using this field in flows that may block taking payments.",
             "enum": [
@@ -108421,6 +109379,8 @@
         },
         "required": [
           "action",
+          "deployment_details",
+          "device_deploy_group",
           "device_health",
           "device_health_details",
           "device_sw_version",
@@ -108435,14 +109395,18 @@
           "metadata",
           "object",
           "serial_number",
+          "software",
           "status"
         ],
         "title": "Reader",
         "type": "object",
         "x-expandableFields": [
           "action",
+          "deployment_details",
+          "device_deploy_group",
           "device_health_details",
-          "location"
+          "location",
+          "software"
         ],
         "x-resourceId": "terminal.reader",
         "x-stableId": "terminal_reader",
@@ -108621,6 +109585,54 @@
         "x-expandableFields": [],
         "x-stripeEvent": {
           "type": "terminal.reader.action_updated"
+        }
+      },
+      "terminal.reader.deployment_deferred": {
+        "description": "Occurs whenever a reader's asset deployment has deferred",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/terminal.reader"
+          }
+        },
+        "required": [
+          "object"
+        ],
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeEvent": {
+          "type": "terminal.reader.deployment_deferred"
+        }
+      },
+      "terminal.reader.deployment_failed": {
+        "description": "Occurs whenever a reader's asset deployment has failed.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/terminal.reader"
+          }
+        },
+        "required": [
+          "object"
+        ],
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeEvent": {
+          "type": "terminal.reader.deployment_failed"
+        }
+      },
+      "terminal.reader.deployment_succeeded": {
+        "description": "Occurs whenever a reader's asset deployment has succeeded.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/terminal.reader"
+          }
+        },
+        "required": [
+          "object"
+        ],
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeEvent": {
+          "type": "terminal.reader.deployment_succeeded"
         }
       },
       "terminal.reader_collected_data": {
@@ -109108,6 +110120,355 @@
           "type"
         ]
       },
+      "terminal_deploy_plan_deploy_plan_resource_deferred_mandatory_update_configuration": {
+        "description": "Configuration for updates that become mandatory at a specified future time.",
+        "properties": {
+          "mandatory_at": {
+            "description": "A timestamp (measured in seconds since the Unix epoch) representing when the updates should be enforced.",
+            "format": "unix-time",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mandatory_at"
+        ],
+        "title": "DeferredMandatoryUpdateConfiguration",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "mandatory_at"
+        ]
+      },
+      "terminal_deploy_plan_deploy_plan_resource_installation_status": {
+        "description": "Installation status for an asset version in the deploy plan.",
+        "properties": {
+          "device_asset_version": {
+            "description": "Device asset version id this status associated to",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/terminal_deploy_plan_deploy_plan_resource_progress"
+          }
+        },
+        "required": [
+          "device_asset_version",
+          "progress"
+        ],
+        "title": "InstallationStatus",
+        "type": "object",
+        "x-expandableFields": [
+          "progress"
+        ],
+        "x-stripeMostCommon": [
+          "device_asset_version",
+          "progress"
+        ]
+      },
+      "terminal_deploy_plan_deploy_plan_resource_mandatory_update_configuration_v2": {
+        "description": "Mandatory update configuration for a deploy plan.",
+        "properties": {
+          "deferred": {
+            "$ref": "#/components/schemas/terminal_deploy_plan_deploy_plan_resource_deferred_mandatory_update_configuration"
+          },
+          "immediate": {
+            "additionalProperties": true,
+            "description": "Configuration for updates that become mandatory immediately.",
+            "type": "object"
+          },
+          "never": {
+            "additionalProperties": true,
+            "description": "Configuration for updates that never become mandatory.",
+            "type": "object"
+          },
+          "type": {
+            "description": "The type of mandatory update configuration.",
+            "enum": [
+              "deferred",
+              "immediate",
+              "never"
+            ],
+            "type": "string",
+            "x-stripeEnum": {
+              "kind": "open",
+              "values": [
+                {
+                  "description": "Enforce the updates at the timestamp specified by `deferred.mandatory_at`. Devices may postpone the updates until then.",
+                  "value": "deferred"
+                },
+                {
+                  "description": "Enforce the updates immediately. Devices install the updates the next time they are able to apply them.",
+                  "value": "immediate"
+                },
+                {
+                  "description": "Never enforce the updates. Devices may postpone installing the updates indefinitely.",
+                  "value": "never"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "MandatoryUpdateConfigurationV2",
+        "type": "object",
+        "x-expandableFields": [
+          "deferred"
+        ],
+        "x-stripeMostCommon": [
+          "deferred",
+          "immediate",
+          "never",
+          "type"
+        ]
+      },
+      "terminal_deploy_plan_deploy_plan_resource_progress": {
+        "description": "",
+        "properties": {
+          "applied": {
+            "description": "The number of devices on which the asset version was successfully installed.",
+            "type": "integer"
+          },
+          "error": {
+            "description": "The number of devices on which the asset version failed to install.",
+            "type": "integer"
+          },
+          "pending": {
+            "description": "The number of devices that have not yet checked the Terminal backend for updates.",
+            "type": "integer"
+          },
+          "served": {
+            "description": "The number of devices to which the asset version has been served.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "applied",
+          "error",
+          "pending",
+          "served"
+        ],
+        "title": "Progress",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "applied",
+          "error",
+          "pending",
+          "served"
+        ]
+      },
+      "terminal_deploy_plan_deploy_plan_resource_rollout_stage_info": {
+        "description": "Rollout state info",
+        "properties": {
+          "completed_at": {
+            "description": "Time at which the rollout stage completed. Measured in seconds since the Unix epoch.",
+            "format": "unix-time",
+            "type": "integer"
+          },
+          "connected_device_count": {
+            "description": "Total number of devices in deploy group checking for updates since this stage was activated",
+            "type": "integer"
+          },
+          "cumulative_served_device_count": {
+            "description": "Total number of devices served for this deploy plan",
+            "type": "integer"
+          },
+          "rollout_percent": {
+            "description": "Percent value of stage from rollout plan",
+            "type": "integer"
+          },
+          "served_device_count": {
+            "description": "Total number of devices in deploy group served updates from this deploy plan since the stage was activated",
+            "type": "integer"
+          },
+          "started_at": {
+            "description": "Time at which the rollout stage started. Measured in seconds since the Unix epoch.",
+            "format": "unix-time",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connected_device_count",
+          "cumulative_served_device_count",
+          "rollout_percent",
+          "served_device_count",
+          "started_at"
+        ],
+        "title": "RolloutStageInfo",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "completed_at",
+          "connected_device_count",
+          "cumulative_served_device_count",
+          "rollout_percent",
+          "served_device_count",
+          "started_at"
+        ]
+      },
+      "terminal_deploy_plan_deploy_plan_resource_uninstallation_status": {
+        "description": "Uninstallation status for an asset in the deploy plan.",
+        "properties": {
+          "device_asset": {
+            "description": "Device asset id this status associated to",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/terminal_deploy_plan_deploy_plan_resource_uninstallation_status_progress"
+          }
+        },
+        "required": [
+          "device_asset",
+          "progress"
+        ],
+        "title": "UninstallationStatus",
+        "type": "object",
+        "x-expandableFields": [
+          "progress"
+        ],
+        "x-stripeMostCommon": [
+          "device_asset",
+          "progress"
+        ]
+      },
+      "terminal_deploy_plan_deploy_plan_resource_uninstallation_status_progress": {
+        "description": "",
+        "properties": {
+          "applied": {
+            "description": "The number of devices on which the asset was successfully uninstalled.",
+            "type": "integer"
+          },
+          "error": {
+            "description": "The number of devices on which the asset failed to uninstall.",
+            "type": "integer"
+          },
+          "pending": {
+            "description": "The number of devices that have not yet checked the Terminal backend for the asset uninstallation request.",
+            "type": "integer"
+          },
+          "served": {
+            "description": "The number of devices to which the asset uninstallation request has been served.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "applied",
+          "error",
+          "pending",
+          "served"
+        ],
+        "title": "UninstallationStatusProgress",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "applied",
+          "error",
+          "pending",
+          "served"
+        ]
+      },
+      "terminal_device_asset_device_asset_resource_android_apk": {
+        "description": "",
+        "properties": {
+          "package_name": {
+            "description": "Package name of this Android APK",
+            "maxLength": 5000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "package_name"
+        ],
+        "title": "TerminalDeviceAssetDeviceAssetResourceAndroidApk",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "package_name"
+        ]
+      },
+      "terminal_device_asset_version_device_asset_version_resource_android_apk": {
+        "description": "",
+        "properties": {
+          "app_review": {
+            "$ref": "#/components/schemas/terminal_device_asset_version_device_asset_version_resource_app_review"
+          },
+          "version_code": {
+            "description": "Positive integer used to determine whether one version is more recent than another, with higher numbers indicating more recent versions",
+            "nullable": true,
+            "type": "integer"
+          },
+          "version_name": {
+            "description": "String version number shown to users",
+            "maxLength": 5000,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_review",
+          "version_code",
+          "version_name"
+        ],
+        "title": "TerminalDeviceAssetVersionDeviceAssetVersionResourceAndroidApk",
+        "type": "object",
+        "x-expandableFields": [
+          "app_review"
+        ],
+        "x-stripeMostCommon": [
+          "app_review",
+          "version_code",
+          "version_name"
+        ]
+      },
+      "terminal_device_asset_version_device_asset_version_resource_app_review": {
+        "description": "",
+        "properties": {
+          "instructions": {
+            "description": "Optional instructions and test credentials for the app reviewer to complete review",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "p2pe_compliance_status": {
+            "description": "Current P2PE compliance status.",
+            "enum": [
+              "compliant",
+              "non_compliant",
+              "unverified"
+            ],
+            "type": "string",
+            "x-stripeEnum": {
+              "kind": "open",
+              "values": [
+                {
+                  "description": "The DeviceAssetVersion has been manually reviewed and approved to be P2PE compliant.",
+                  "value": "compliant"
+                },
+                {
+                  "description": "The DeviceAssetVersion has been manually reviewed and rejected.",
+                  "value": "non_compliant"
+                },
+                {
+                  "description": "The DeviceAssetVersion has not been manually reviewed for compliance",
+                  "value": "unverified"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "p2pe_compliance_status"
+        ],
+        "title": "TerminalDeviceAssetVersionDeviceAssetVersionResourceAppReview",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "instructions",
+          "p2pe_compliance_status"
+        ]
+      },
       "terminal_onboarding_link_apple_terms_and_conditions": {
         "description": "Options associated with the Apple Terms and Conditions link type.",
         "properties": {
@@ -109157,6 +110518,45 @@
         ],
         "x-stripeMostCommon": [
           "apple_terms_and_conditions"
+        ]
+      },
+      "terminal_preferred_device_assets_v2": {
+        "description": "Preferred device assets to use for the deployment",
+        "properties": {
+          "android_apk": {
+            "$ref": "#/components/schemas/terminal_preferred_device_assets_v2_resource_android_apk"
+          }
+        },
+        "required": [
+          "android_apk"
+        ],
+        "title": "PreferredDeviceAsset",
+        "type": "object",
+        "x-expandableFields": [
+          "android_apk"
+        ],
+        "x-stripeMostCommon": [
+          "android_apk"
+        ]
+      },
+      "terminal_preferred_device_assets_v2_resource_android_apk": {
+        "description": "Preferred Android APK device assets",
+        "properties": {
+          "default_launch_app": {
+            "description": "ID of the DeviceAsset for the app that launches automatically when the device starts",
+            "maxLength": 5000,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "default_launch_app"
+        ],
+        "title": "AndroidApk",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "default_launch_app"
         ]
       },
       "terminal_reader_collected_data_resource_magstripe_data": {
@@ -109507,6 +110907,41 @@
           "skip_button",
           "submit_button",
           "title"
+        ]
+      },
+      "terminal_reader_reader_resource_deployment_details": {
+        "description": "Details about the last deployment for this Reader",
+        "properties": {
+          "completion_status": {
+            "description": "The result of the update",
+            "enum": [
+              "deferred_battery_insufficient",
+              "deferred_user",
+              "failed_download",
+              "failed_install",
+              "failed_unknown",
+              "pending",
+              "served",
+              "success"
+            ],
+            "type": "string"
+          },
+          "latest_deploy_plan": {
+            "description": "The DeployPlan this reader most recently checked for updates against",
+            "maxLength": 5000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "completion_status",
+          "latest_deploy_plan"
+        ],
+        "title": "DeploymentDetailsResource",
+        "type": "object",
+        "x-expandableFields": [],
+        "x-stripeMostCommon": [
+          "completion_status",
+          "latest_deploy_plan"
         ]
       },
       "terminal_reader_reader_resource_device_health_detail": {
@@ -110249,6 +111684,50 @@
         "x-expandableFields": [],
         "x-stripeMostCommon": [
           "value"
+        ]
+      },
+      "terminal_reader_reader_resource_software": {
+        "description": "Represents an upstream software bundle installed on this reader",
+        "properties": {
+          "device_asset_versions": {
+            "description": "list of installed android apks on this reader",
+            "items": {
+              "anyOf": [
+                {
+                  "maxLength": 5000,
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/terminal.device_asset_version"
+                }
+              ],
+              "x-expansionResources": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/terminal.device_asset_version"
+                  }
+                ]
+              }
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "A description of software versions on this reader",
+            "maxLength": 5000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "SoftwareResource",
+        "type": "object",
+        "x-expandableFields": [
+          "device_asset_versions"
+        ],
+        "x-stripeMostCommon": [
+          "device_asset_versions",
+          "version"
         ]
       },
       "terminal_reader_reader_resource_surcharge": {
@@ -171018,11 +172497,11 @@
                       "type": {
                         "description": "Which transaction the FX Quote will be used for",
                         "enum": [
+                          "currency_conversion",
                           "payment",
                           "transfer"
                         ],
-                        "type": "string",
-                        "x-stripeBypassValidation": true
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -219678,6 +221157,10 @@
                   "radar_options": {
                     "description": "Options to configure Radar. Learn more about [Radar Sessions](https://docs.stripe.com/radar/radar-session).",
                     "properties": {
+                      "is_free_trial": {
+                        "description": "Whether this transaction starts a free trial. Set to `true` for a free trial or `false` otherwise. If omitted, retains the previously set value. If never set, Stripe uses Billing or metadata to determine trial status.",
+                        "type": "boolean"
+                      },
                       "referrer": {
                         "anyOf": [
                           {
@@ -219702,6 +221185,7 @@
                     "title": "radar_options_with_peval_options",
                     "type": "object",
                     "x-stripeMostCommon": [
+                      "is_free_trial",
                       "is_free_trial_transaction",
                       "payment_evaluation_options",
                       "referrer",
@@ -247791,6 +249275,10 @@
                   "radar_options": {
                     "description": "Options to configure Radar. Learn more about [Radar Sessions](https://docs.stripe.com/radar/radar-session).",
                     "properties": {
+                      "is_free_trial": {
+                        "description": "Whether this transaction starts a free trial. Set to `true` for a free trial or `false` otherwise. If omitted, retains the previously set value. If never set, Stripe uses Billing or metadata to determine trial status.",
+                        "type": "boolean"
+                      },
                       "referrer": {
                         "anyOf": [
                           {
@@ -247815,6 +249303,7 @@
                     "title": "radar_options_with_peval_options",
                     "type": "object",
                     "x-stripeMostCommon": [
+                      "is_free_trial",
                       "is_free_trial_transaction",
                       "payment_evaluation_options",
                       "referrer",
@@ -279030,6 +280519,18 @@
             "style": "form"
           },
           {
+            "description": "Only return refunds for the PaymentRecord specified by this ID.",
+            "in": "query",
+            "name": "payment_record",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
             "description": "A cursor for use in pagination. `starting_after` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, ending with `obj_foo`, your subsequent call can include `starting_after=obj_foo` in order to fetch the next page of the list.",
             "in": "query",
             "name": "starting_after",
@@ -279199,6 +280700,11 @@
                   },
                   "payment_intent": {
                     "description": "The identifier of the PaymentIntent to refund.",
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "payment_record": {
+                    "description": "The identifier of the PaymentRecord to refund.",
                     "maxLength": 5000,
                     "type": "string"
                   },
@@ -280615,6 +282121,7 @@
                       "experiment_start_date",
                       "experiment_status",
                       "experiment_statuses",
+                      "expiry_as_of",
                       "external_sanctions_status",
                       "fee_category",
                       "fee_rows",
@@ -280691,6 +282198,7 @@
                       "include_efw",
                       "include_projections",
                       "include_protected_disputes",
+                      "include_recently_expired",
                       "inclusive",
                       "incurred_by",
                       "incurred_by_ids",
@@ -282866,6 +284374,10 @@
                   "style": "deepObject"
                 },
                 "payment_method_options": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "radar_options": {
                   "explode": true,
                   "style": "deepObject"
                 },
@@ -285682,6 +287194,22 @@
                       "vipps",
                       "wechat_pay",
                       "wero"
+                    ]
+                  },
+                  "radar_options": {
+                    "description": "Options to configure Radar.",
+                    "properties": {
+                      "is_free_trial": {
+                        "description": "Whether this transaction starts a free trial. Set to `true` for a free trial or `false` otherwise. If omitted, retains the previously set value. If never set, Stripe uses Billing or metadata to determine trial status.",
+                        "type": "boolean"
+                      }
+                    },
+                    "title": "setup_intent_radar_options",
+                    "type": "object",
+                    "x-stripeMostCommon": [
+                      "is_free_trial",
+                      "is_free_trial_transaction",
+                      "skip_rules"
                     ]
                   },
                   "return_url": {
@@ -288780,6 +290308,10 @@
                 "payment_method_options": {
                   "explode": true,
                   "style": "deepObject"
+                },
+                "radar_options": {
+                  "explode": true,
+                  "style": "deepObject"
                 }
               },
               "schema": {
@@ -291499,6 +293031,22 @@
                       "vipps",
                       "wechat_pay",
                       "wero"
+                    ]
+                  },
+                  "radar_options": {
+                    "description": "Options to configure Radar.",
+                    "properties": {
+                      "is_free_trial": {
+                        "description": "Whether this transaction starts a free trial. Set to `true` for a free trial or `false` otherwise. If omitted, retains the previously set value. If never set, Stripe uses Billing or metadata to determine trial status.",
+                        "type": "boolean"
+                      }
+                    },
+                    "title": "setup_intent_radar_options",
+                    "type": "object",
+                    "x-stripeMostCommon": [
+                      "is_free_trial",
+                      "is_free_trial_transaction",
+                      "skip_rules"
                     ]
                   },
                   "return_url": {
@@ -304424,6 +305972,7 @@
         "operationId": "PostSubscriptionsSubscriptionExposedId",
         "parameters": [
           {
+            "description": "Unique identifier for the object.",
             "in": "path",
             "name": "subscription_exposed_id",
             "required": true,
@@ -304844,20 +306393,30 @@
                   "billing_cycle_anchor": {
                     "description": "Controls how the subscription's billing cycle anchor changes. Set `type` to `now` to reset the billing cycle anchor to the current time (in UTC), or `unchanged` to preserve it. For more information, see the billing cycle [documentation](https://docs.stripe.com/billing/subscriptions/billing-cycle).",
                     "properties": {
+                      "timestamp": {
+                        "description": "A Unix timestamp within one price interval of the current time. For subscriptions with multiple items, Stripe considers the smallest interval among recurring prices. Only valid when `type` is `timestamp`.",
+                        "format": "unix-time",
+                        "minimum": 1,
+                        "type": "integer"
+                      },
                       "type": {
                         "description": "Determines how the billing cycle anchor changes when the subscription is updated.",
                         "enum": [
                           "now",
+                          "timestamp",
                           "unchanged"
                         ],
                         "type": "string",
-                        "x-stripeBypassValidation": true,
                         "x-stripeEnum": {
                           "kind": "open",
                           "values": [
                             {
                               "description": "Reset the subscription's billing cycle anchor to the current time (in UTC) and start a new billing period.",
                               "value": "now"
+                            },
+                            {
+                              "description": "Set the subscription's billing cycle anchor to the time specified in `timestamp`.",
+                              "value": "timestamp"
                             },
                             {
                               "description": "Keep the subscription's existing billing cycle anchor unchanged.",
@@ -307325,6 +308884,7 @@
         "operationId": "PostSubscriptionsSubscriptionResume",
         "parameters": [
           {
+            "description": "Unique identifier for the object.",
             "in": "path",
             "name": "subscription",
             "required": true,
@@ -307355,14 +308915,20 @@
                   "billing_cycle_anchor": {
                     "description": "The billing cycle anchor that applies when the subscription is resumed. Either `now` or `unchanged`. The default is `now`. For more information, see the billing cycle [documentation](https://docs.stripe.com/billing/subscriptions/billing-cycle).",
                     "properties": {
+                      "timestamp": {
+                        "description": "A Unix timestamp within one price interval of the current time. For subscriptions with multiple items, Stripe considers the smallest interval among recurring prices. Only valid when `type` is `timestamp`.",
+                        "format": "unix-time",
+                        "minimum": 1,
+                        "type": "integer"
+                      },
                       "type": {
                         "description": "Determines how the billing cycle anchor changes when the subscription resumes.",
                         "enum": [
                           "now",
+                          "timestamp",
                           "unchanged"
                         ],
-                        "type": "string",
-                        "x-stripeBypassValidation": true
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -319293,11 +320859,2292 @@
         "x-stableId": "create_terminal_connection_token"
       }
     },
+    "/v1/terminal/deploy_plans": {
+      "get": {
+        "description": "<p>Returns a list of <code>DeployPlan</code> objects.</p>",
+        "operationId": "GetTerminalDeployPlans",
+        "parameters": [
+          {
+            "description": "The ID of DeviceDeployGroup that attaches with DeployPlans",
+            "in": "query",
+            "name": "device_deploy_group",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form"
+          },
+          {
+            "description": "A cursor for use in pagination. `ending_before` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, starting with `obj_bar`, your subsequent call can include `ending_before=obj_bar` in order to fetch the previous page of the list.",
+            "in": "query",
+            "name": "ending_before",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "Specifies which fields in the response should be expanded.",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "A cursor for use in pagination. `starting_after` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, ending with `obj_foo`, your subsequent call can include `starting_after=obj_foo` in order to fetch the next page of the list.",
+            "in": "query",
+            "name": "starting_after",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "One or more current statuses of DeployPlans.",
+            "explode": true,
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "active",
+                  "canceled",
+                  "completed",
+                  "paused",
+                  "submitted"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "",
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/terminal.deploy_plan"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "description": "True if this list has another page of items after this one that can be fetched.",
+                      "type": "boolean"
+                    },
+                    "object": {
+                      "description": "String representing the object's type. Objects of the same type share the same value. Always has the value `list`.",
+                      "enum": [
+                        "list"
+                      ],
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The URL where this list can be accessed.",
+                      "maxLength": 5000,
+                      "pattern": "^/v1/terminal/deploy_plans",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more",
+                    "object",
+                    "url"
+                  ],
+                  "title": "TerminalDeployPlanDeployPlanList",
+                  "type": "object",
+                  "x-expandableFields": [
+                    "data"
+                  ],
+                  "x-stripeMostCommon": [
+                    "data",
+                    "has_more",
+                    "object",
+                    "url"
+                  ]
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "List all DeployPlans",
+        "x-stableId": "list_terminal_deploy_plans"
+      },
+      "post": {
+        "description": "<p>Creates a new <code>DeployPlan</code> object.</p>",
+        "operationId": "PostTerminalDeployPlans",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "device_asset_versions_to_install": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "device_assets_to_uninstall": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "mandatory_update_configuration": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "preferred_device_assets": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "rollout_percentages": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "description": "Detailed explanation about changes introduced in the deploy plan",
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "device_asset_versions_to_install": {
+                    "description": "A list of IDs of DeviceAssetVersion objects to install.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "device_assets_to_uninstall": {
+                    "description": "A list of IDs of DeviceAsset objects to uninstall. Any version of this asset will be uninstalled.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "device_deploy_group": {
+                    "description": "The ID of DeviceDeployGroup to deploy asset versions to",
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "mandatory_update_configuration": {
+                    "description": "An object representing when updates should be enforced. Set `type` to `immediate`, `deferred`, or `never`.",
+                    "properties": {
+                      "deferred": {
+                        "description": "Configuration for updates that become mandatory at a specified future time.",
+                        "properties": {
+                          "mandatory_at": {
+                            "description": "A timestamp (measured in seconds since the Unix epoch) representing when the updates should be enforced.",
+                            "format": "unix-time",
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "mandatory_at"
+                        ],
+                        "title": "deferred_param",
+                        "type": "object",
+                        "x-stripeMostCommon": [
+                          "mandatory_at"
+                        ]
+                      },
+                      "immediate": {
+                        "description": "Configuration for updates that become mandatory immediately.",
+                        "properties": {},
+                        "title": "empty_param_struct",
+                        "type": "object"
+                      },
+                      "never": {
+                        "description": "Configuration for updates that never become mandatory.",
+                        "properties": {},
+                        "title": "empty_param_struct",
+                        "type": "object"
+                      },
+                      "type": {
+                        "description": "The type of mandatory update configuration.",
+                        "enum": [
+                          "deferred",
+                          "immediate",
+                          "never"
+                        ],
+                        "type": "string",
+                        "x-stripeEnum": {
+                          "kind": "open",
+                          "values": [
+                            {
+                              "description": "Enforce the updates at the timestamp specified by `deferred.mandatory_at`. Devices may postpone the updates until then.",
+                              "value": "deferred"
+                            },
+                            {
+                              "description": "Enforce the updates immediately. Devices install the updates the next time they are able to apply them.",
+                              "value": "immediate"
+                            },
+                            {
+                              "description": "Never enforce the updates. Devices may postpone installing the updates indefinitely.",
+                              "value": "never"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ],
+                    "title": "mandatory_update_configuration_v2_param",
+                    "type": "object",
+                    "x-stripeMostCommon": [
+                      "deferred",
+                      "immediate",
+                      "never",
+                      "type"
+                    ]
+                  },
+                  "name": {
+                    "description": "Brief explanation about changes introduced in the deploy plan",
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "preferred_device_assets": {
+                    "description": "Preferred device assets to use for the deployment",
+                    "properties": {
+                      "android_apk": {
+                        "description": "Preferred Android APK device assets",
+                        "properties": {
+                          "default_launch_app": {
+                            "description": "ID of the DeviceAsset for the app that launches automatically when the device starts",
+                            "type": "string"
+                          }
+                        },
+                        "title": "android_apk_param",
+                        "type": "object",
+                        "x-stripeMostCommon": [
+                          "checkout_apps",
+                          "default_launch_app"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "android_apk"
+                    ],
+                    "title": "preferred_device_assets_v2_param",
+                    "type": "object",
+                    "x-stripeMostCommon": [
+                      "android_apk"
+                    ]
+                  },
+                  "rollout_percentages": {
+                    "description": "Percentages that deploy plan should go through during rollout",
+                    "items": {
+                      "maximum": 100,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "device_deploy_group",
+                  "mandatory_update_configuration"
+                ],
+                "type": "object",
+                "x-stripeMostCommon": [
+                  "description",
+                  "device_asset_versions_to_install",
+                  "device_assets_to_uninstall",
+                  "device_deploy_group",
+                  "mandatory_update_configuration",
+                  "name",
+                  "preferred_device_assets",
+                  "rollout_percentages"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.deploy_plan"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Create a DeployPlan",
+        "x-stableId": "create_terminal_deploy_plan"
+      }
+    },
+    "/v1/terminal/deploy_plans/{deploy_plan}": {
+      "get": {
+        "description": "<p>Retrieve a <code>DeployPlan</code> object.</p>",
+        "operationId": "GetTerminalDeployPlansDeployPlan",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "deploy_plan",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          },
+          {
+            "description": "Specifies which fields in the response should be expanded.",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.deploy_plan"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Retrieve a DeployPlan",
+        "x-stableId": "retrieve_terminal_deploy_plan"
+      }
+    },
+    "/v1/terminal/deploy_plans/{deploy_plan}/activate": {
+      "post": {
+        "description": "<p>Moving <code>DeployPlan</code> to activated state.</p>",
+        "operationId": "PostTerminalDeployPlansDeployPlanActivate",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "deploy_plan",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.deploy_plan"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Activate progressive DeployPlan",
+        "x-stableId": "activate_terminal_deploy_plan"
+      }
+    },
+    "/v1/terminal/deploy_plans/{deploy_plan}/advance": {
+      "post": {
+        "description": "<p>Advancing progress <code>DeployPlan</code> object to next rollout stage.</p>",
+        "operationId": "PostTerminalDeployPlansDeployPlanAdvance",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "deploy_plan",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "target_rollout_percentage": {
+                    "description": "Rollout percentage to which the deploy plan should advance.",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "target_rollout_percentage"
+                ],
+                "type": "object",
+                "x-stripeMostCommon": [
+                  "target_rollout_percentage"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.deploy_plan"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Advance progressive DeployPlan",
+        "x-stableId": "advance_terminal_deploy_plan"
+      }
+    },
+    "/v1/terminal/deploy_plans/{deploy_plan}/pause": {
+      "post": {
+        "description": "<p>Moving <code>DeployPlan</code> to paused state.</p>",
+        "operationId": "PostTerminalDeployPlansDeployPlanPause",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "deploy_plan",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.deploy_plan"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Pause progressive DeployPlan",
+        "x-stableId": "pause_terminal_deploy_plan"
+      }
+    },
+    "/v1/terminal/device_asset_versions": {
+      "get": {
+        "description": "<p>Returns a list of <code>DeviceAssetVersion</code> objects.</p>",
+        "operationId": "GetTerminalDeviceAssetVersions",
+        "parameters": [
+          {
+            "description": "ID of this object's DeviceAsset",
+            "in": "query",
+            "name": "device_asset",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "style": "form"
+          },
+          {
+            "description": "A cursor for use in pagination. `ending_before` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, starting with `obj_bar`, your subsequent call can include `ending_before=obj_bar` in order to fetch the previous page of the list.",
+            "in": "query",
+            "name": "ending_before",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "Specifies which fields in the response should be expanded.",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "A cursor for use in pagination. `starting_after` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, ending with `obj_foo`, your subsequent call can include `starting_after=obj_foo` in order to fetch the next page of the list.",
+            "in": "query",
+            "name": "starting_after",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "",
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/terminal.device_asset_version"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "description": "True if this list has another page of items after this one that can be fetched.",
+                      "type": "boolean"
+                    },
+                    "next_page_token": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "object": {
+                      "description": "String representing the object's type. Objects of the same type share the same value. Always has the value `list`.",
+                      "enum": [
+                        "list"
+                      ],
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The URL where this list can be accessed.",
+                      "maxLength": 5000,
+                      "pattern": "^/v1/terminal/device_asset_versions",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more",
+                    "object",
+                    "url"
+                  ],
+                  "title": "TerminalDeviceAssetVersionDeviceAssetVersionList",
+                  "type": "object",
+                  "x-expandableFields": [
+                    "data"
+                  ],
+                  "x-stripeMostCommon": [
+                    "data",
+                    "has_more",
+                    "next_page_token",
+                    "object",
+                    "url"
+                  ]
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "List all DeviceAssetVersions",
+        "x-stableId": "list_terminal_device_asset_versions"
+      },
+      "post": {
+        "description": "<p>Creates a new <code>DeviceAssetVersion</code> object.</p>",
+        "operationId": "PostTerminalDeviceAssetVersions",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "app_review": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "compatible_device_types": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "app_review": {
+                    "description": "Field that contains app review related data",
+                    "properties": {
+                      "instructions": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2000,
+                            "type": "string"
+                          },
+                          {
+                            "enum": [
+                              ""
+                            ],
+                            "type": "string"
+                          }
+                        ],
+                        "description": "Optional instructions and test credentials for the app reviewer to complete review"
+                      }
+                    },
+                    "title": "app_review",
+                    "type": "object",
+                    "x-stripeMostCommon": [
+                      "email_addresses",
+                      "instructions"
+                    ]
+                  },
+                  "compatible_device_types": {
+                    "description": "List of compatible device types for this object",
+                    "items": {
+                      "enum": [
+                        "stripe_s700",
+                        "stripe_s700_devkit",
+                        "stripe_s710",
+                        "stripe_s710_devkit",
+                        "stripe_t600",
+                        "stripe_t600_devkit",
+                        "verifone_ux700",
+                        "verifone_ux700_devkit",
+                        "verifone_v660p",
+                        "verifone_v660p_devkit"
+                      ],
+                      "type": "string",
+                      "x-stripeBypassValidation": true
+                    },
+                    "type": "array"
+                  },
+                  "device_asset": {
+                    "description": "ID of this object's DeviceAsset",
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "file": {
+                    "description": "ID of File object used to create this object",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "compatible_device_types",
+                  "device_asset",
+                  "file"
+                ],
+                "type": "object",
+                "x-stripeMostCommon": [
+                  "app_review",
+                  "compatible_device_types",
+                  "device_asset",
+                  "file"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset_version"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Create a DeviceAssetVersion",
+        "x-stableId": "create_terminal_device_asset_version"
+      }
+    },
+    "/v1/terminal/device_asset_versions/{device_asset_version}": {
+      "get": {
+        "description": "<p>Retrieve a <code>DeviceAssetVersion</code> object.</p>",
+        "operationId": "GetTerminalDeviceAssetVersionsDeviceAssetVersion",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_asset_version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "style": "simple"
+          },
+          {
+            "description": "Specifies which fields in the response should be expanded.",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset_version"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Retrieve a DeviceAssetVersion",
+        "x-stableId": "retrieve_terminal_device_asset_version"
+      },
+      "post": {
+        "description": "<p>Update a <code>DeviceAssetVersion</code> object.</p>",
+        "operationId": "PostTerminalDeviceAssetVersionsDeviceAssetVersion",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_asset_version",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "app_review": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "app_review": {
+                    "description": "Field that contains app review related data",
+                    "properties": {
+                      "instructions": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2000,
+                            "type": "string"
+                          },
+                          {
+                            "enum": [
+                              ""
+                            ],
+                            "type": "string"
+                          }
+                        ],
+                        "description": "Optional instructions and test credentials for the app reviewer to complete review"
+                      }
+                    },
+                    "title": "app_review",
+                    "type": "object",
+                    "x-stripeMostCommon": [
+                      "email_addresses",
+                      "instructions"
+                    ]
+                  },
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object",
+                "x-stripeMostCommon": [
+                  "app_review"
+                ]
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset_version"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Update a DeviceAssetVersion",
+        "x-stableId": "update_terminal_device_asset_version"
+      }
+    },
+    "/v1/terminal/device_asset_versions/{device_asset_version}/archive": {
+      "post": {
+        "description": "<p>Archives a <code>DeviceAssetVersion</code> object.</p>",
+        "operationId": "PostTerminalDeviceAssetVersionsDeviceAssetVersionArchive",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_asset_version",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset_version"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Archive a DeviceAssetVersion",
+        "x-stableId": "archive_terminal_device_asset_version"
+      }
+    },
+    "/v1/terminal/device_asset_versions/{device_asset_version}/unarchive": {
+      "post": {
+        "description": "<p>Unarchives a <code>DeviceAssetVersion</code> object.</p>",
+        "operationId": "PostTerminalDeviceAssetVersionsDeviceAssetVersionUnarchive",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_asset_version",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset_version"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Unarchive a DeviceAssetVersion",
+        "x-stableId": "unarchive_terminal_device_asset_version"
+      }
+    },
+    "/v1/terminal/device_assets": {
+      "get": {
+        "description": "<p>Returns a list of <code>DeviceAsset</code> objects.</p>",
+        "operationId": "GetTerminalDeviceAssets",
+        "parameters": [
+          {
+            "description": "A cursor for use in pagination. `ending_before` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, starting with `obj_bar`, your subsequent call can include `ending_before=obj_bar` in order to fetch the previous page of the list.",
+            "in": "query",
+            "name": "ending_before",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "Specifies which fields in the response should be expanded.",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "A cursor for use in pagination. `starting_after` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, ending with `obj_foo`, your subsequent call can include `starting_after=obj_foo` in order to fetch the next page of the list.",
+            "in": "query",
+            "name": "starting_after",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "The type of DeviceAssets to list",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "android_apk"
+              ],
+              "type": "string",
+              "x-stripeEnum": {
+                "kind": "open",
+                "values": [
+                  {
+                    "description": "The device asset is an Android APK application package.",
+                    "value": "android_apk"
+                  }
+                ]
+              }
+            },
+            "style": "form"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "",
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/terminal.device_asset"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "description": "True if this list has another page of items after this one that can be fetched.",
+                      "type": "boolean"
+                    },
+                    "next_page_token": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "object": {
+                      "description": "String representing the object's type. Objects of the same type share the same value. Always has the value `list`.",
+                      "enum": [
+                        "list"
+                      ],
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The URL where this list can be accessed.",
+                      "maxLength": 5000,
+                      "pattern": "^/v1/terminal/device_assets",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more",
+                    "object",
+                    "url"
+                  ],
+                  "title": "TerminalDeviceAssetDeviceAssetList",
+                  "type": "object",
+                  "x-expandableFields": [
+                    "data"
+                  ],
+                  "x-stripeMostCommon": [
+                    "data",
+                    "has_more",
+                    "next_page_token",
+                    "object",
+                    "url"
+                  ]
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "List all DeviceAssets",
+        "x-stableId": "list_terminal_device_assets"
+      },
+      "post": {
+        "description": "<p>Creates a new <code>DeviceAsset</code> object.</p>",
+        "operationId": "PostTerminalDeviceAssets",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "android_apk": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "android_apk": {
+                    "description": "Metadata about the DeviceAsset if the type is android_apk",
+                    "properties": {
+                      "package_name": {
+                        "description": "The app's Android application ID. Must contain at least two dot-separated segments, each starting with an ASCII letter and containing only ASCII letters, digits, or underscores. Must be 95 characters or fewer.",
+                        "maxLength": 5000,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "package_name"
+                    ],
+                    "title": "android_apk",
+                    "type": "object",
+                    "x-stripeMostCommon": [
+                      "package_name"
+                    ]
+                  },
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "description": "Name of this DeviceAsset",
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "Type of this DeviceAsset",
+                    "enum": [
+                      "android_apk"
+                    ],
+                    "type": "string",
+                    "x-stripeEnum": {
+                      "kind": "open",
+                      "values": [
+                        {
+                          "description": "The device asset is an Android APK application package.",
+                          "value": "android_apk"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "type"
+                ],
+                "type": "object",
+                "x-stripeMostCommon": [
+                  "android_apk",
+                  "name",
+                  "type"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Create a DeviceAsset",
+        "x-stableId": "create_terminal_device_asset"
+      }
+    },
+    "/v1/terminal/device_assets/{device_asset}": {
+      "get": {
+        "description": "<p>Retrieve a <code>DeviceAsset</code> object.</p>",
+        "operationId": "GetTerminalDeviceAssetsDeviceAsset",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_asset",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "style": "simple"
+          },
+          {
+            "description": "Specifies which fields in the response should be expanded.",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Retrieve a DeviceAsset",
+        "x-stableId": "retrieve_terminal_device_asset"
+      }
+    },
+    "/v1/terminal/device_assets/{device_asset}/archive": {
+      "post": {
+        "description": "<p>Archives a <code>DeviceAsset</code> object.</p>",
+        "operationId": "PostTerminalDeviceAssetsDeviceAssetArchive",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_asset",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Archive a DeviceAsset",
+        "x-stableId": "archive_terminal_device_asset"
+      }
+    },
+    "/v1/terminal/device_assets/{device_asset}/unarchive": {
+      "post": {
+        "description": "<p>Unarchives a <code>DeviceAsset</code> object.</p>",
+        "operationId": "PostTerminalDeviceAssetsDeviceAssetUnarchive",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_asset",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_asset"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Unarchive a DeviceAsset",
+        "x-stableId": "unarchive_terminal_device_asset"
+      }
+    },
+    "/v1/terminal/device_deploy_groups": {
+      "get": {
+        "description": "<p>Returns a list of <code>DeviceDeployGroup</code> objects.</p>",
+        "operationId": "GetTerminalDeviceDeployGroups",
+        "parameters": [
+          {
+            "description": "Device type that maps to a deploy group",
+            "in": "query",
+            "name": "device_type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "stripe_s700",
+                "stripe_s700_devkit",
+                "stripe_s710",
+                "stripe_s710_devkit",
+                "stripe_t600",
+                "stripe_t600_devkit",
+                "verifone_ux700",
+                "verifone_ux700_devkit",
+                "verifone_v660p",
+                "verifone_v660p_devkit"
+              ],
+              "type": "string",
+              "x-stripeBypassValidation": true
+            },
+            "style": "form"
+          },
+          {
+            "description": "A cursor for use in pagination. `ending_before` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, starting with `obj_bar`, your subsequent call can include `ending_before=obj_bar` in order to fetch the previous page of the list.",
+            "in": "query",
+            "name": "ending_before",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "Specifies which fields in the response should be expanded.",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "Whether or not to return default device deploy groups",
+            "in": "query",
+            "name": "is_default",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "style": "form"
+          },
+          {
+            "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "A cursor for use in pagination. `starting_after` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, ending with `obj_foo`, your subsequent call can include `starting_after=obj_foo` in order to fetch the next page of the list.",
+            "in": "query",
+            "name": "starting_after",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "",
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/terminal.device_deploy_group"
+                      },
+                      "type": "array"
+                    },
+                    "has_more": {
+                      "description": "True if this list has another page of items after this one that can be fetched.",
+                      "type": "boolean"
+                    },
+                    "next_page_token": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "object": {
+                      "description": "String representing the object's type. Objects of the same type share the same value. Always has the value `list`.",
+                      "enum": [
+                        "list"
+                      ],
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The URL where this list can be accessed.",
+                      "maxLength": 5000,
+                      "pattern": "^/v1/terminal/device_deploy_groups",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more",
+                    "object",
+                    "url"
+                  ],
+                  "title": "TerminalDeviceDeployGroupDeviceDeployGroupList",
+                  "type": "object",
+                  "x-expandableFields": [
+                    "data"
+                  ],
+                  "x-stripeMostCommon": [
+                    "data",
+                    "has_more",
+                    "next_page_token",
+                    "object",
+                    "url"
+                  ]
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "List all DeviceDeployGroups",
+        "x-stableId": "list_terminal_device_deploy_groups"
+      },
+      "post": {
+        "description": "<p>Creates a new <code>DeviceDeployGroup</code> object.</p>",
+        "operationId": "PostTerminalDeviceDeployGroups",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "compatible_device_types": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "compatible_device_types": {
+                    "description": "List of compatible device types for this device deploy group.",
+                    "items": {
+                      "enum": [
+                        "stripe_s700",
+                        "stripe_s700_devkit",
+                        "stripe_s710",
+                        "stripe_s710_devkit",
+                        "stripe_t600",
+                        "stripe_t600_devkit",
+                        "verifone_ux700",
+                        "verifone_ux700_devkit",
+                        "verifone_v660p",
+                        "verifone_v660p_devkit"
+                      ],
+                      "type": "string",
+                      "x-stripeBypassValidation": true
+                    },
+                    "type": "array"
+                  },
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "is_default": {
+                    "description": "Whether or not this is the default device deploy group.",
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "description": "Name of the device deploy group.",
+                    "maxLength": 5000,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "compatible_device_types",
+                  "name"
+                ],
+                "type": "object",
+                "x-stripeMostCommon": [
+                  "compatible_device_types",
+                  "is_default",
+                  "name"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_deploy_group"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Create a DeviceDeployGroup",
+        "x-stableId": "create_terminal_device_deploy_group"
+      }
+    },
+    "/v1/terminal/device_deploy_groups/{device_deploy_group}": {
+      "delete": {
+        "description": "<p>Deletes a <code>DeviceDeployGroup</code> object. Remove all location assignments from the deploy group before deleting it.</p>",
+        "operationId": "DeleteTerminalDeviceDeployGroupsDeviceDeployGroup",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_deploy_group",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/deleted_terminal.device_deploy_group"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Delete a DeviceDeployGroup",
+        "x-stableId": "delete_terminal_device_deploy_group"
+      },
+      "get": {
+        "description": "<p>Retrieves a <code>DeviceDeployGroup</code> object.</p>",
+        "operationId": "GetTerminalDeviceDeployGroupsDeviceDeployGroup",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_deploy_group",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          },
+          {
+            "description": "Specifies which fields in the response should be expanded.",
+            "explode": true,
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {},
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_deploy_group"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Retrieve a DeviceDeployGroup",
+        "x-stableId": "retrieve_terminal_device_deploy_group"
+      },
+      "post": {
+        "description": "<p>Updates a new <code>DeviceDeployGroup</code> object.</p>",
+        "operationId": "PostTerminalDeviceDeployGroupsDeviceDeployGroup",
+        "parameters": [
+          {
+            "description": "Unique identifier for the object.",
+            "in": "path",
+            "name": "device_deploy_group",
+            "required": true,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "encoding": {
+                "compatible_device_types": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
+                "expand": {
+                  "explode": true,
+                  "style": "deepObject"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "compatible_device_types": {
+                    "description": "List of compatible device types for this device deploy group.",
+                    "items": {
+                      "enum": [
+                        "stripe_s700",
+                        "stripe_s700_devkit",
+                        "stripe_s710",
+                        "stripe_s710_devkit",
+                        "stripe_t600",
+                        "stripe_t600_devkit",
+                        "verifone_ux700",
+                        "verifone_ux700_devkit",
+                        "verifone_v660p",
+                        "verifone_v660p_devkit"
+                      ],
+                      "type": "string",
+                      "x-stripeBypassValidation": true
+                    },
+                    "type": "array"
+                  },
+                  "expand": {
+                    "description": "Specifies which fields in the response should be expanded.",
+                    "items": {
+                      "maxLength": 5000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "description": "Name of the device deploy group.",
+                    "maxLength": 5000,
+                    "type": "string"
+                  }
+                },
+                "type": "object",
+                "x-stripeMostCommon": [
+                  "compatible_device_types",
+                  "name"
+                ]
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/terminal.device_deploy_group"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "summary": "Update a DeviceDeployGroup",
+        "x-stableId": "update_terminal_device_deploy_group"
+      }
+    },
     "/v1/terminal/locations": {
       "get": {
         "description": "<p>Returns a list of <code>Location</code> objects.</p>",
         "operationId": "GetTerminalLocations",
         "parameters": [
+          {
+            "description": "If present, filter locations by DeviceDeployGroup ID.",
+            "in": "query",
+            "name": "device_deploy_group",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
           {
             "description": "A cursor for use in pagination. `ending_before` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, starting with `obj_bar`, your subsequent call can include `ending_before=obj_bar` in order to fetch the previous page of the list.",
             "in": "query",
@@ -319868,6 +323715,10 @@
                   "explode": true,
                   "style": "deepObject"
                 },
+                "device_deploy_groups": {
+                  "explode": true,
+                  "style": "deepObject"
+                },
                 "expand": {
                   "explode": true,
                   "style": "deepObject"
@@ -320046,6 +323897,24 @@
                       }
                     ],
                     "description": "The ID of a configuration that will be used to customize all readers in this location."
+                  },
+                  "device_deploy_groups": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "enum": [
+                          ""
+                        ],
+                        "type": "string"
+                      }
+                    ],
+                    "description": "An array of device deploy groups."
                   },
                   "display_name": {
                     "anyOf": [
@@ -320369,6 +324238,56 @@
         "description": "<p>Returns a list of <code>Reader</code> objects.</p>",
         "operationId": "GetTerminalReaders",
         "parameters": [
+          {
+            "description": "Filters readers by deployment details",
+            "explode": true,
+            "in": "query",
+            "name": "deployment_details",
+            "required": false,
+            "schema": {
+              "properties": {
+                "completion_statuses": {
+                  "description": "Filters readers by deployment completion status",
+                  "items": {
+                    "enum": [
+                      "deferred_battery_insufficient",
+                      "deferred_user",
+                      "failed_download",
+                      "failed_install",
+                      "failed_unknown",
+                      "pending",
+                      "served",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "completion_statuses"
+              ],
+              "title": "deployment_details_filter_params",
+              "type": "object",
+              "x-stripeMostCommon": [
+                "completion_statuses"
+              ]
+            },
+            "style": "deepObject",
+            "x-stripeLessCommon": true
+          },
+          {
+            "description": "Filters readers by device deploy group",
+            "in": "query",
+            "name": "device_deploy_group",
+            "required": false,
+            "schema": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "style": "form",
+            "x-stripeLessCommon": true
+          },
           {
             "description": "Filters readers by device health",
             "in": "query",
@@ -341788,9 +345707,14 @@
                         "tax.settings.updated",
                         "tax_rate.created",
                         "tax_rate.updated",
+                        "terminal.device_asset_version.app_review_approved",
+                        "terminal.device_asset_version.app_review_rejected",
                         "terminal.reader.action_failed",
                         "terminal.reader.action_succeeded",
                         "terminal.reader.action_updated",
+                        "terminal.reader.deployment_deferred",
+                        "terminal.reader.deployment_failed",
+                        "terminal.reader.deployment_succeeded",
                         "test_helpers.test_clock.advancing",
                         "test_helpers.test_clock.created",
                         "test_helpers.test_clock.deleted",
@@ -342368,9 +346292,14 @@
                         "tax.settings.updated",
                         "tax_rate.created",
                         "tax_rate.updated",
+                        "terminal.device_asset_version.app_review_approved",
+                        "terminal.device_asset_version.app_review_rejected",
                         "terminal.reader.action_failed",
                         "terminal.reader.action_succeeded",
                         "terminal.reader.action_updated",
+                        "terminal.reader.deployment_deferred",
+                        "terminal.reader.deployment_failed",
+                        "terminal.reader.deployment_succeeded",
                         "test_helpers.test_clock.advancing",
                         "test_helpers.test_clock.created",
                         "test_helpers.test_clock.deleted",

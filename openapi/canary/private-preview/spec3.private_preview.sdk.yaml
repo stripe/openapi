@@ -5845,6 +5845,13 @@ components:
             currency](https://stripe.com/docs/currencies).
           format: currency
           type: string
+        for_currency_conversion:
+          anyOf:
+            - $ref: '#/components/schemas/balance_for_currency_conversion'
+          description: >-
+            Funds eligible for [currency
+            conversion](https://docs.stripe.com/api/v2/money-management/currency-conversions?api-version=preview).
+          nullable: true
         source_types:
           $ref: '#/components/schemas/balance_amount_by_source_type'
       required:
@@ -5853,10 +5860,12 @@ components:
       title: BalanceAmountAvailable
       type: object
       x-expandableFields:
+        - for_currency_conversion
         - source_types
       x-stripeMostCommon:
         - amount
         - currency
+        - for_currency_conversion
         - source_types
     balance_amount_by_source_type:
       description: ''
@@ -5958,6 +5967,27 @@ components:
       x-stripeMostCommon:
         - available
         - pending
+    balance_for_currency_conversion:
+      description: ''
+      properties:
+        amount:
+          description: Balance amount eligible for conversion.
+          type: integer
+        to_currencies:
+          description: Supported destination currencies.
+          items:
+            format: currency
+            type: string
+          type: array
+      required:
+        - amount
+        - to_currencies
+      title: BalanceForCurrencyConversion
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - amount
+        - to_currencies
     balance_net_available:
       description: ''
       properties:
@@ -30146,6 +30176,40 @@ components:
       x-stripeResource:
         class_name: DeletedConfiguration
         in_package: Terminal
+    deleted_terminal.device_deploy_group:
+      description: ''
+      properties:
+        deleted:
+          description: Always true for a deleted object
+          enum:
+            - true
+          type: boolean
+        id:
+          description: Unique identifier for the object.
+          maxLength: 5000
+          type: string
+        object:
+          description: >-
+            String representing the object's type. Objects of the same type
+            share the same value.
+          enum:
+            - terminal.device_deploy_group
+          type: string
+      required:
+        - deleted
+        - id
+        - object
+      title: TerminalDeviceDeployGroupDeletedDeviceDeployGroup
+      type: object
+      x-expandableFields: []
+      x-resourceId: deleted_terminal.device_deploy_group
+      x-stripeMostCommon:
+        - deleted
+        - id
+        - object
+      x-stripeResource:
+        class_name: DeletedDeviceDeployGroup
+        in_package: Terminal
     deleted_terminal.location:
       description: ''
       properties:
@@ -36054,7 +36118,6 @@ components:
             - payment
             - transfer
           type: string
-          x-stripeBypassValidation: true
       required:
         - payment
         - transfer
@@ -61277,6 +61340,12 @@ components:
             Summary information about disputes associated with this Payment
             Attempt Record.
           nullable: true
+        failure_details:
+          anyOf:
+            - $ref: >-
+                #/components/schemas/payments_primitives_payment_records_resource_failure_details
+          description: Information about why this payment attempt failed.
+          nullable: true
         id:
           description: Unique identifier for the object.
           maxLength: 5000
@@ -61362,6 +61431,7 @@ components:
         - amount_requested
         - customer_details
         - dispute_details
+        - failure_details
         - payment_method_details
         - processor_details
         - shipping_details
@@ -65899,9 +65969,6 @@ components:
             If present, this property tells you about the processing state of
             the payment.
           nullable: true
-        radar_options:
-          $ref: >-
-            #/components/schemas/radar_radar_options_radar_options_with_peval_options
         receipt_email:
           description: >-
             Email address that the receipt for the resulting payment will be
@@ -66136,7 +66203,6 @@ components:
         - payments_orchestration
         - presentment_details
         - processing
-        - radar_options
         - redaction
         - review
         - shipping
@@ -69724,8 +69790,7 @@ components:
           type: boolean
         managed_payments:
           anyOf:
-            - $ref: >-
-                #/components/schemas/payment_pages_checkout_session_managed_payments
+            - $ref: '#/components/schemas/smor_resource_managed_payments'
           description: >-
             Settings for Managed Payments for this Payment Link and resulting
             [CheckoutSessions](/api/checkout/sessions/object),
@@ -85167,6 +85232,19 @@ components:
           maxLength: 5000
           nullable: true
           type: string
+        payment_method:
+          anyOf:
+            - maxLength: 5000
+              type: string
+            - $ref: '#/components/schemas/payment_method'
+          description: >-
+            The PaymentMethod used to complete this Checkout Session. This can
+            be a newly collected or saved PaymentMethod. This field is null
+            until the Session is complete.
+          nullable: true
+          x-expansionResources:
+            oneOf:
+              - $ref: '#/components/schemas/payment_method'
         phone:
           description: Customer’s phone number for this Checkout Session
           maxLength: 5000
@@ -85190,12 +85268,14 @@ components:
       title: PaymentPagesCheckoutSessionCollectedInformation
       type: object
       x-expandableFields:
+        - payment_method
         - shipping_details
         - tax_id
       x-stripeMostCommon:
         - business_name
         - email
         - individual_name
+        - payment_method
         - phone
         - shipping_details
         - tax_id
@@ -87979,6 +88059,12 @@ components:
             Summary information about disputes associated with this Payment
             Record.
           nullable: true
+        failure_details:
+          anyOf:
+            - $ref: >-
+                #/components/schemas/payments_primitives_payment_records_resource_failure_details
+          description: Information about why the latest payment attempt failed.
+          nullable: true
         id:
           description: Unique identifier for the object.
           maxLength: 5000
@@ -88066,6 +88152,7 @@ components:
         - amount_requested
         - customer_details
         - dispute_details
+        - failure_details
         - payment_method_details
         - processor_details
         - shipping_details
@@ -88598,6 +88685,62 @@ components:
       x-stripeMostCommon:
         - reinstated
         - withdrawn
+    payments_primitives_payment_records_resource_failure_details:
+      description: Details about why a payment attempt failed.
+      properties:
+        code:
+          description: >-
+            For some errors that could be handled programmatically, a short
+            string indicating the [error
+            code](https://docs.stripe.com/error-codes) reported.
+          maxLength: 5000
+          nullable: true
+          type: string
+        decline_code:
+          description: >-
+            The normalized Stripe [decline
+            code](https://docs.stripe.com/declines/codes) for the failure, if
+            available. Adds detail to `code`, which is the main reason for the
+            failure. Mostly present for card declines.
+          maxLength: 5000
+          type: string
+        message:
+          description: >-
+            A human-readable message providing more details about the error. For
+            card errors, these messages can be shown to your users.
+          maxLength: 5000
+          nullable: true
+          type: string
+        processor_decline_code:
+          description: The raw decline code reported by the processor.
+          maxLength: 5000
+          type: string
+        processor_message:
+          description: The raw message reported by the processor.
+          maxLength: 5000
+          type: string
+        type:
+          description: The type of failure that occurred
+          enum:
+            - authentication_failed
+            - authorization_failed
+            - authorization_partially_failed
+            - capture_failed
+          nullable: true
+          type: string
+      required:
+        - code
+        - message
+      title: Failure Detail
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - code
+        - decline_code
+        - message
+        - processor_decline_code
+        - processor_message
+        - type
     payments_primitives_payment_records_resource_payment_method_alma_details_resource_installments:
       description: ''
       properties:
@@ -100485,27 +100628,6 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
         - reason
-    radar_intent_radar_options:
-      description: ''
-      properties:
-        is_free_trial_transaction:
-          description: >-
-            The value you provided for whether this transaction starts a free
-            trial. This field is omitted if you haven't explicitly set it.
-          type: boolean
-        session:
-          description: >-
-            A [Radar Session](https://docs.stripe.com/radar/radar-session) is a
-            snapshot of the browser metadata and device details that help Radar
-            make more accurate predictions on your payments.
-          maxLength: 5000
-          type: string
-      title: IntentRadarOption
-      type: object
-      x-expandableFields: []
-      x-stripeMostCommon:
-        - is_free_trial_transaction
-        - session
     radar_list_redaction:
       description: ''
       properties:
@@ -100543,19 +100665,6 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
         - session
-    radar_radar_options_radar_options_with_peval_options:
-      description: Options to configure Radar.
-      properties:
-        is_free_trial_transaction:
-          description: >-
-            The value you provided for whether this transaction starts a free
-            trial. This field is omitted if you haven't explicitly set it.
-          type: boolean
-      title: RadarOptionsWithPevalOption
-      type: object
-      x-expandableFields: []
-      x-stripeMostCommon:
-        - is_free_trial_transaction
     radar_review_resource_location:
       description: ''
       properties:
@@ -105530,11 +105639,6 @@ components:
             maxLength: 5000
             type: string
           type: array
-        radar_options:
-          anyOf:
-            - $ref: '#/components/schemas/radar_intent_radar_options'
-          description: Options to configure Radar.
-          nullable: true
         redaction:
           anyOf:
             - $ref: '#/components/schemas/redaction'
@@ -105621,7 +105725,6 @@ components:
         - payment_method
         - payment_method_configuration_details
         - payment_method_options
-        - radar_options
         - redaction
         - setup_details
         - single_use_mandate
@@ -119925,6 +120028,307 @@ components:
       x-stripeResource:
         class_name: ConnectionToken
         in_package: Terminal
+    terminal.deploy_plan:
+      description: >-
+        A DeployPlan includes deployment instructions and to-be-deployed assets
+        for a given deploy group.
+      properties:
+        activated_rollout_stages:
+          description: >-
+            List of activated rollout stages and device counts. For
+            non-progressive plans, `rollout_percent` defaults to `100` and
+            device counts default to `0`. `0` means the count is unavailable,
+            not that no devices checked for or received updates. To see device
+            counts by stage for your next deployment, create a new plan with
+            progressive rollout.
+          items:
+            $ref: >-
+              #/components/schemas/terminal_deploy_plan_deploy_plan_resource_rollout_stage_info
+          type: array
+        created:
+          description: >-
+            Time at which the object was created. Measured in seconds since the
+            Unix epoch.
+          format: unix-time
+          type: integer
+        current_rollout_stage:
+          $ref: >-
+            #/components/schemas/terminal_deploy_plan_deploy_plan_resource_rollout_stage_info
+        description:
+          description: Detailed explanation about changes brought by this deploy plan
+          maxLength: 5000
+          nullable: true
+          type: string
+        device_asset_versions_to_install:
+          description: A list of IDs of DeviceAssetVersion objects to install.
+          items:
+            maxLength: 5000
+            type: string
+          type: array
+        device_assets_to_uninstall:
+          description: >-
+            A list of IDs of DeviceAsset objects to uninstall. Any version of
+            this asset will be uninstalled.
+          items:
+            maxLength: 5000
+            type: string
+          type: array
+        device_deploy_group:
+          description: The ID of DeviceDeployGroup this deploy plan points to
+          maxLength: 5000
+          type: string
+        id:
+          description: Unique identifier for the object.
+          maxLength: 5000
+          type: string
+        install_deploy_statuses:
+          description: >-
+            Aggregate installation status for each DeviceAssetVersion in this
+            deploy plan. Defaults to an empty array when stats are unavailable.
+          items:
+            $ref: >-
+              #/components/schemas/terminal_deploy_plan_deploy_plan_resource_installation_status
+          type: array
+        livemode:
+          description: >-
+            If the object exists in live mode, the value is `true`. Otherwise,
+            the value is `false`, including for objects in a sandbox.
+          type: boolean
+        mandatory_update_configuration:
+          $ref: >-
+            #/components/schemas/terminal_deploy_plan_deploy_plan_resource_mandatory_update_configuration_v2
+        name:
+          description: Brief explanation about changes brought by this deploy plan
+          maxLength: 5000
+          type: string
+        object:
+          description: >-
+            String representing the object's type. Objects of the same type
+            share the same value.
+          enum:
+            - terminal.deploy_plan
+          type: string
+        preferred_device_assets:
+          $ref: '#/components/schemas/terminal_preferred_device_assets_v2'
+        rollout_percentages:
+          description: List of stages in percentages which deploy plan should follow
+          items:
+            type: integer
+          type: array
+        status:
+          description: The current status of the deploy plan.
+          enum:
+            - active
+            - canceled
+            - completed
+            - paused
+            - submitted
+          type: string
+        total_device_count:
+          description: >-
+            Total device count affected by this deploy plan. Defaults to 0 when
+            stats are unavailable.
+          type: integer
+        uninstall_deploy_statuses:
+          description: >-
+            Aggregate uninstallation status for each DeviceAsset in this deploy
+            plan. Defaults to an empty array when stats are unavailable.
+          items:
+            $ref: >-
+              #/components/schemas/terminal_deploy_plan_deploy_plan_resource_uninstallation_status
+          type: array
+      required:
+        - activated_rollout_stages
+        - created
+        - description
+        - device_asset_versions_to_install
+        - device_assets_to_uninstall
+        - device_deploy_group
+        - id
+        - install_deploy_statuses
+        - livemode
+        - mandatory_update_configuration
+        - name
+        - object
+        - preferred_device_assets
+        - rollout_percentages
+        - status
+        - total_device_count
+        - uninstall_deploy_statuses
+      title: DeployPlan
+      type: object
+      x-expandableFields:
+        - activated_rollout_stages
+        - current_rollout_stage
+        - install_deploy_statuses
+        - mandatory_update_configuration
+        - preferred_device_assets
+        - uninstall_deploy_statuses
+      x-resourceId: terminal.deploy_plan
+      x-stableId: terminal_deploy_plan
+      x-stripeMostCommon:
+        - activated_rollout_stages
+        - created
+        - current_rollout_stage
+        - description
+        - device_asset_versions_to_install
+        - device_assets_to_uninstall
+        - device_deploy_group
+        - id
+        - install_deploy_statuses
+        - livemode
+        - mandatory_update_configuration
+        - name
+        - object
+        - preferred_device_assets
+        - rollout_percentages
+        - status
+        - total_device_count
+        - uninstall_deploy_statuses
+      x-stripeOperations: []
+      x-stripeResource:
+        class_name: DeployPlan
+        has_collection_class: true
+        in_package: Terminal
+    terminal.device_asset_version:
+      description: A DeviceAssetVersion defines a unique version of a DeviceAsset.
+      properties:
+        android_apk:
+          $ref: >-
+            #/components/schemas/terminal_device_asset_version_device_asset_version_resource_android_apk
+        compatible_device_types:
+          description: List of compatible device types for this object
+          items:
+            enum:
+              - stripe_s700
+              - stripe_s700_devkit
+              - stripe_s710
+              - stripe_s710_devkit
+              - stripe_t600
+              - stripe_t600_devkit
+              - verifone_ux700
+              - verifone_ux700_devkit
+              - verifone_v660p
+              - verifone_v660p_devkit
+            type: string
+            x-stripeBypassValidation: true
+          type: array
+        created:
+          description: >-
+            Time at which the object was created. Measured in seconds since the
+            Unix epoch.
+          format: unix-time
+          type: integer
+        device_asset:
+          description: ID of this object's DeviceAsset
+          maxLength: 5000
+          type: string
+        file:
+          description: >-
+            ID of the File containing the APK used to create this
+            DeviceAssetVersion.
+          maxLength: 5000
+          nullable: true
+          type: string
+        id:
+          description: Unique identifier for the object.
+          maxLength: 5000
+          type: string
+        livemode:
+          description: >-
+            If the object exists in live mode, the value is `true`. Otherwise,
+            the value is `false`, including for objects in a sandbox.
+          type: boolean
+        object:
+          description: >-
+            String representing the object's type. Objects of the same type
+            share the same value.
+          enum:
+            - terminal.device_asset_version
+          type: string
+        status:
+          description: The status of this device asset version.
+          enum:
+            - approved
+            - archived
+            - awaiting_review
+            - rejected
+          type: string
+          x-stripeBypassValidation: true
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: The device asset version is approved.
+                value: approved
+              - description: The device asset version is archived.
+                value: archived
+              - description: The device asset version is awaiting review.
+                value: awaiting_review
+              - description: The device asset version is rejected.
+                value: rejected
+        type:
+          description: The asset type of the File object used when creating this object
+          enum:
+            - android_apk
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: The device asset is an Android APK application package.
+                value: android_apk
+      required:
+        - compatible_device_types
+        - created
+        - device_asset
+        - file
+        - id
+        - livemode
+        - object
+        - type
+      title: DeviceAssetVersion
+      type: object
+      x-expandableFields:
+        - android_apk
+      x-resourceId: terminal.device_asset_version
+      x-stableId: terminal_device_asset_version
+      x-stripeMostCommon:
+        - android_apk
+        - compatible_device_types
+        - created
+        - device_asset
+        - file
+        - id
+        - livemode
+        - object
+        - status
+        - type
+      x-stripeOperations: []
+      x-stripeResource:
+        class_name: DeviceAssetVersion
+        has_collection_class: true
+        in_package: Terminal
+    terminal.device_asset_version.app_review_approved:
+      description: Occurs whenever a device asset version has been reviewed and approved.
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.device_asset_version'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.device_asset_version.app_review_approved
+    terminal.device_asset_version.app_review_rejected:
+      description: Occurs whenever a device asset version has been reviewed and rejected.
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.device_asset_version'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.device_asset_version.app_review_rejected
     terminal.location:
       description: >-
         A Location represents a grouping of readers.
@@ -120208,6 +120612,8 @@ components:
           type: string
       required:
         - action
+        - deployment_details
+        - device_deploy_group
         - device_sw_version
         - device_type
         - id
@@ -120220,12 +120626,16 @@ components:
         - metadata
         - object
         - serial_number
+        - software
         - status
       title: Reader
       type: object
       x-expandableFields:
         - action
+        - deployment_details
+        - device_deploy_group
         - location
+        - software
       x-resourceId: terminal.reader
       x-stableId: terminal_reader
       x-stripeMostCommon:
@@ -120374,6 +120784,39 @@ components:
       x-expandableFields: []
       x-stripeEvent:
         type: terminal.reader.action_updated
+    terminal.reader.deployment_deferred:
+      description: Occurs whenever a reader's asset deployment has deferred
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.reader'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.reader.deployment_deferred
+    terminal.reader.deployment_failed:
+      description: Occurs whenever a reader's asset deployment has failed.
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.reader'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.reader.deployment_failed
+    terminal.reader.deployment_succeeded:
+      description: Occurs whenever a reader's asset deployment has succeeded.
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.reader'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.reader.deployment_succeeded
     terminal.reader_collected_data:
       description: >-
         Returns data collected by Terminal readers. This data is only stored for
@@ -120788,6 +121231,308 @@ components:
         - enterprise_eap_tls
         - personal_psk
         - type
+    terminal_deploy_plan_deploy_plan_resource_deferred_mandatory_update_configuration:
+      description: >-
+        Configuration for updates that become mandatory at a specified future
+        time.
+      properties:
+        mandatory_at:
+          description: >-
+            A timestamp (measured in seconds since the Unix epoch) representing
+            when the updates should be enforced.
+          format: unix-time
+          type: integer
+      required:
+        - mandatory_at
+      title: DeferredMandatoryUpdateConfiguration
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - mandatory_at
+    terminal_deploy_plan_deploy_plan_resource_installation_status:
+      description: Installation status for an asset version in the deploy plan.
+      properties:
+        device_asset_version:
+          description: Device asset version id this status associated to
+          maxLength: 5000
+          type: string
+        progress:
+          $ref: >-
+            #/components/schemas/terminal_deploy_plan_deploy_plan_resource_progress
+      required:
+        - device_asset_version
+        - progress
+      title: InstallationStatus
+      type: object
+      x-expandableFields:
+        - progress
+      x-stripeMostCommon:
+        - device_asset_version
+        - progress
+    terminal_deploy_plan_deploy_plan_resource_mandatory_update_configuration_v2:
+      description: Mandatory update configuration for a deploy plan.
+      properties:
+        deferred:
+          $ref: >-
+            #/components/schemas/terminal_deploy_plan_deploy_plan_resource_deferred_mandatory_update_configuration
+        immediate:
+          additionalProperties: true
+          description: Configuration for updates that become mandatory immediately.
+          type: object
+        never:
+          additionalProperties: true
+          description: Configuration for updates that never become mandatory.
+          type: object
+        type:
+          description: The type of mandatory update configuration.
+          enum:
+            - deferred
+            - immediate
+            - never
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: >-
+                  Enforce the updates at the timestamp specified by
+                  `deferred.mandatory_at`. Devices may postpone the updates
+                  until then.
+                value: deferred
+              - description: >-
+                  Enforce the updates immediately. Devices install the updates
+                  the next time they are able to apply them.
+                value: immediate
+              - description: >-
+                  Never enforce the updates. Devices may postpone installing the
+                  updates indefinitely.
+                value: never
+      required:
+        - type
+      title: MandatoryUpdateConfigurationV2
+      type: object
+      x-expandableFields:
+        - deferred
+      x-stripeMostCommon:
+        - deferred
+        - immediate
+        - never
+        - type
+    terminal_deploy_plan_deploy_plan_resource_progress:
+      description: ''
+      properties:
+        applied:
+          description: >-
+            The number of devices on which the asset version was successfully
+            installed.
+          type: integer
+        error:
+          description: The number of devices on which the asset version failed to install.
+          type: integer
+        pending:
+          description: >-
+            The number of devices that have not yet checked the Terminal backend
+            for updates.
+          type: integer
+        served:
+          description: The number of devices to which the asset version has been served.
+          type: integer
+      required:
+        - applied
+        - error
+        - pending
+        - served
+      title: Progress
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - applied
+        - error
+        - pending
+        - served
+    terminal_deploy_plan_deploy_plan_resource_rollout_stage_info:
+      description: Rollout state info
+      properties:
+        completed_at:
+          description: >-
+            Time at which the rollout stage completed. Measured in seconds since
+            the Unix epoch.
+          format: unix-time
+          type: integer
+        connected_device_count:
+          description: >-
+            Total number of devices in deploy group checking for updates since
+            this stage was activated
+          type: integer
+        cumulative_served_device_count:
+          description: Total number of devices served for this deploy plan
+          type: integer
+        rollout_percent:
+          description: Percent value of stage from rollout plan
+          type: integer
+        served_device_count:
+          description: >-
+            Total number of devices in deploy group served updates from this
+            deploy plan since the stage was activated
+          type: integer
+        started_at:
+          description: >-
+            Time at which the rollout stage started. Measured in seconds since
+            the Unix epoch.
+          format: unix-time
+          type: integer
+      required:
+        - connected_device_count
+        - cumulative_served_device_count
+        - rollout_percent
+        - served_device_count
+        - started_at
+      title: RolloutStageInfo
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - completed_at
+        - connected_device_count
+        - cumulative_served_device_count
+        - rollout_percent
+        - served_device_count
+        - started_at
+    terminal_deploy_plan_deploy_plan_resource_uninstallation_status:
+      description: Uninstallation status for an asset in the deploy plan.
+      properties:
+        device_asset:
+          description: Device asset id this status associated to
+          maxLength: 5000
+          type: string
+        progress:
+          $ref: >-
+            #/components/schemas/terminal_deploy_plan_deploy_plan_resource_uninstallation_status_progress
+      required:
+        - device_asset
+        - progress
+      title: UninstallationStatus
+      type: object
+      x-expandableFields:
+        - progress
+      x-stripeMostCommon:
+        - device_asset
+        - progress
+    terminal_deploy_plan_deploy_plan_resource_uninstallation_status_progress:
+      description: ''
+      properties:
+        applied:
+          description: >-
+            The number of devices on which the asset was successfully
+            uninstalled.
+          type: integer
+        error:
+          description: The number of devices on which the asset failed to uninstall.
+          type: integer
+        pending:
+          description: >-
+            The number of devices that have not yet checked the Terminal backend
+            for the asset uninstallation request.
+          type: integer
+        served:
+          description: >-
+            The number of devices to which the asset uninstallation request has
+            been served.
+          type: integer
+      required:
+        - applied
+        - error
+        - pending
+        - served
+      title: UninstallationStatusProgress
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - applied
+        - error
+        - pending
+        - served
+    terminal_device_asset_device_asset_resource_android_apk:
+      description: ''
+      properties:
+        package_name:
+          description: Package name of this Android APK
+          maxLength: 5000
+          type: string
+      required:
+        - package_name
+      title: TerminalDeviceAssetDeviceAssetResourceAndroidApk
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - package_name
+    terminal_device_asset_version_device_asset_version_resource_android_apk:
+      description: ''
+      properties:
+        app_review:
+          $ref: >-
+            #/components/schemas/terminal_device_asset_version_device_asset_version_resource_app_review
+        version_code:
+          description: >-
+            Positive integer used to determine whether one version is more
+            recent than another, with higher numbers indicating more recent
+            versions
+          nullable: true
+          type: integer
+        version_name:
+          description: String version number shown to users
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - app_review
+        - version_code
+        - version_name
+      title: TerminalDeviceAssetVersionDeviceAssetVersionResourceAndroidApk
+      type: object
+      x-expandableFields:
+        - app_review
+      x-stripeMostCommon:
+        - app_review
+        - version_code
+        - version_name
+    terminal_device_asset_version_device_asset_version_resource_app_review:
+      description: ''
+      properties:
+        instructions:
+          description: >-
+            Optional instructions and test credentials for the app reviewer to
+            complete review
+          maxLength: 5000
+          type: string
+        p2pe_compliance_status:
+          description: Current P2PE compliance status.
+          enum:
+            - compliant
+            - non_compliant
+            - unverified
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: >-
+                  The DeviceAssetVersion has been manually reviewed and approved
+                  to be P2PE compliant.
+                value: compliant
+              - description: >-
+                  The DeviceAssetVersion has been manually reviewed and
+                  rejected.
+                value: non_compliant
+              - description: >-
+                  The DeviceAssetVersion has not been manually reviewed for
+                  compliance
+                value: unverified
+      required:
+        - p2pe_compliance_status
+      title: TerminalDeviceAssetVersionDeviceAssetVersionResourceAppReview
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - instructions
+        - p2pe_compliance_status
     terminal_onboarding_link_apple_terms_and_conditions:
       description: Options associated with the Apple Terms and Conditions link type.
       properties:
@@ -120831,6 +121576,37 @@ components:
         - apple_terms_and_conditions
       x-stripeMostCommon:
         - apple_terms_and_conditions
+    terminal_preferred_device_assets_v2:
+      description: Preferred device assets to use for the deployment
+      properties:
+        android_apk:
+          $ref: >-
+            #/components/schemas/terminal_preferred_device_assets_v2_resource_android_apk
+      required:
+        - android_apk
+      title: PreferredDeviceAsset
+      type: object
+      x-expandableFields:
+        - android_apk
+      x-stripeMostCommon:
+        - android_apk
+    terminal_preferred_device_assets_v2_resource_android_apk:
+      description: Preferred Android APK device assets
+      properties:
+        default_launch_app:
+          description: >-
+            ID of the DeviceAsset for the app that launches automatically when
+            the device starts
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - default_launch_app
+      title: AndroidApk
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - default_launch_app
     terminal_reader_collected_data_resource_magstripe_data:
       description: Represents magstripe data collected by the reader.
       properties:
@@ -121228,6 +122004,34 @@ components:
       x-stripeMostCommon:
         - gift_card
         - gift_card_operation
+    terminal_reader_reader_resource_deployment_details:
+      description: Details about the last deployment for this Reader
+      properties:
+        completion_status:
+          description: The result of the update
+          enum:
+            - deferred_battery_insufficient
+            - deferred_user
+            - failed_download
+            - failed_install
+            - failed_unknown
+            - pending
+            - served
+            - success
+          type: string
+        latest_deploy_plan:
+          description: The DeployPlan this reader most recently checked for updates against
+          maxLength: 5000
+          type: string
+      required:
+        - completion_status
+        - latest_deploy_plan
+      title: DeploymentDetailsResource
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - completion_status
+        - latest_deploy_plan
     terminal_reader_reader_resource_email:
       description: Information about a email being collected using a reader
       properties:
@@ -121890,6 +122694,33 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
         - value
+    terminal_reader_reader_resource_software:
+      description: Represents an upstream software bundle installed on this reader
+      properties:
+        device_asset_versions:
+          description: list of installed android apks on this reader
+          items:
+            anyOf:
+              - maxLength: 5000
+                type: string
+              - $ref: '#/components/schemas/terminal.device_asset_version'
+            x-expansionResources:
+              oneOf:
+                - $ref: '#/components/schemas/terminal.device_asset_version'
+          type: array
+        version:
+          description: A description of software versions on this reader
+          maxLength: 5000
+          type: string
+      required:
+        - version
+      title: SoftwareResource
+      type: object
+      x-expandableFields:
+        - device_asset_versions
+      x-stripeMostCommon:
+        - device_asset_versions
+        - version
     terminal_reader_reader_resource_surcharge:
       description: Represents a surcharge to be displayed on the reader
       properties:
@@ -186532,7 +187363,6 @@ paths:
                         - payment
                         - transfer
                       type: string
-                      x-stripeBypassValidation: true
                   required:
                     - type
                   title: usage_param
@@ -242358,11 +243188,8 @@ paths:
                   properties:
                     is_free_trial_transaction:
                       description: >-
-                        Whether this transaction starts a free trial. Set to
-                        `true` for a free trial or `false` otherwise. If
-                        omitted, retains the previously set value. If never set,
-                        Stripe uses Billing or metadata to determine trial
-                        status.
+                        Deprecated. Use `is_free_trial` instead, which takes
+                        precedence when both are provided.
                       type: boolean
                     referrer:
                       anyOf:
@@ -242388,6 +243215,7 @@ paths:
                   title: radar_options_with_peval_options
                   type: object
                   x-stripeMostCommon:
+                    - is_free_trial
                     - is_free_trial_transaction
                     - payment_evaluation_options
                     - referrer
@@ -277510,11 +278338,8 @@ paths:
                   properties:
                     is_free_trial_transaction:
                       description: >-
-                        Whether this transaction starts a free trial. Set to
-                        `true` for a free trial or `false` otherwise. If
-                        omitted, retains the previously set value. If never set,
-                        Stripe uses Billing or metadata to determine trial
-                        status.
+                        Deprecated. Use `is_free_trial` instead, which takes
+                        precedence when both are provided.
                       type: boolean
                     referrer:
                       anyOf:
@@ -277540,6 +278365,7 @@ paths:
                   title: radar_options_with_peval_options
                   type: object
                   x-stripeMostCommon:
+                    - is_free_trial
                     - is_free_trial_transaction
                     - payment_evaluation_options
                     - referrer
@@ -316048,6 +316874,7 @@ paths:
                     - experiment_start_date
                     - experiment_status
                     - experiment_statuses
+                    - expiry_as_of
                     - external_sanctions_status
                     - fee_category
                     - fee_rows
@@ -316124,6 +316951,7 @@ paths:
                     - include_efw
                     - include_projections
                     - include_protected_disputes
+                    - include_recently_expired
                     - inclusive
                     - incurred_by
                     - incurred_by_ids
@@ -321490,7 +322318,7 @@ paths:
                 radar_options:
                   description: Options to configure Radar.
                   properties:
-                    is_free_trial_transaction:
+                    is_free_trial:
                       description: >-
                         Whether this transaction starts a free trial. Set to
                         `true` for a free trial or `false` otherwise. If
@@ -321498,20 +322326,16 @@ paths:
                         Stripe uses Billing or metadata to determine trial
                         status.
                       type: boolean
-                    session:
+                    is_free_trial_transaction:
                       description: >-
-                        A [Radar
-                        Session](https://docs.stripe.com/radar/radar-session) is
-                        a snapshot of the browser metadata and device details
-                        that help Radar make more accurate predictions on your
-                        payments.
-                      maxLength: 5000
-                      type: string
-                  title: intent_radar_options_api_params
+                        Deprecated. Use `is_free_trial` instead, which takes
+                        precedence when both are provided.
+                      type: boolean
+                  title: setup_intent_radar_options
                   type: object
                   x-stripeMostCommon:
+                    - is_free_trial
                     - is_free_trial_transaction
-                    - session
                     - skip_rules
                 return_url:
                   description: >-
@@ -327881,7 +328705,7 @@ paths:
                 radar_options:
                   description: Options to configure Radar.
                   properties:
-                    is_free_trial_transaction:
+                    is_free_trial:
                       description: >-
                         Whether this transaction starts a free trial. Set to
                         `true` for a free trial or `false` otherwise. If
@@ -327889,20 +328713,16 @@ paths:
                         Stripe uses Billing or metadata to determine trial
                         status.
                       type: boolean
-                    session:
+                    is_free_trial_transaction:
                       description: >-
-                        A [Radar
-                        Session](https://docs.stripe.com/radar/radar-session) is
-                        a snapshot of the browser metadata and device details
-                        that help Radar make more accurate predictions on your
-                        payments.
-                      maxLength: 5000
-                      type: string
-                  title: intent_radar_options_api_params
+                        Deprecated. Use `is_free_trial` instead, which takes
+                        precedence when both are provided.
+                      type: boolean
+                  title: setup_intent_radar_options
                   type: object
                   x-stripeMostCommon:
+                    - is_free_trial
                     - is_free_trial_transaction
-                    - session
                     - skip_rules
                 return_url:
                   description: >-
@@ -342099,7 +342919,8 @@ paths:
         instead.</p>
       operationId: PostSubscriptionsSubscriptionExposedId
       parameters:
-        - in: path
+        - description: Unique identifier for the object.
+          in: path
           name: subscription_exposed_id
           required: true
           schema:
@@ -345241,7 +346062,8 @@ paths:
         subscriptions</a>.</p>
       operationId: PostSubscriptionsSubscriptionResume
       parameters:
-        - in: path
+        - description: Unique identifier for the object.
+          in: path
           name: subscription
           required: true
           schema:
@@ -356193,6 +357015,15 @@ paths:
       description: <p>Returns a list of <code>Location</code> objects.</p>
       operationId: GetTerminalLocations
       parameters:
+        - description: If present, filter locations by DeviceDeployGroup ID.
+          in: query
+          name: device_deploy_group
+          required: false
+          schema:
+            maxLength: 5000
+            type: string
+          style: form
+          x-stripeLessCommon: true
         - description: >-
             A cursor for use in pagination. `ending_before` is an object ID that
             defines your place in the list. For instance, if you make a list
@@ -356658,6 +357489,9 @@ paths:
               address_kanji:
                 explode: true
                 style: deepObject
+              device_deploy_groups:
+                explode: true
+                style: deepObject
               expand:
                 explode: true
                 style: deepObject
@@ -357045,6 +357879,44 @@ paths:
       description: <p>Returns a list of <code>Reader</code> objects.</p>
       operationId: GetTerminalReaders
       parameters:
+        - description: Filters readers by deployment details
+          explode: true
+          in: query
+          name: deployment_details
+          required: false
+          schema:
+            properties:
+              completion_statuses:
+                description: Filters readers by deployment completion status
+                items:
+                  enum:
+                    - deferred_battery_insufficient
+                    - deferred_user
+                    - failed_download
+                    - failed_install
+                    - failed_unknown
+                    - pending
+                    - served
+                    - success
+                  type: string
+                type: array
+            required:
+              - completion_statuses
+            title: deployment_details_filter_params
+            type: object
+            x-stripeMostCommon:
+              - completion_statuses
+          style: deepObject
+          x-stripeLessCommon: true
+        - description: Filters readers by device deploy group
+          in: query
+          name: device_deploy_group
+          required: false
+          schema:
+            maxLength: 5000
+            type: string
+          style: form
+          x-stripeLessCommon: true
         - description: Filters readers by device type
           in: query
           name: device_type
@@ -364465,6 +365337,9 @@ paths:
         content:
           application/x-www-form-urlencoded:
             encoding:
+              atm_data:
+                explode: true
+                style: deepObject
               expand:
                 explode: true
                 style: deepObject
@@ -364485,6 +365360,28 @@ paths:
                     unit](https://docs.stripe.com/currencies#zero-decimal).
                   minimum: 1
                   type: integer
+                atm_data:
+                  description: >-
+                    Details about ATM activity to simulate. Only allowed when
+                    `merchant_data.category` is `automated_cash_disburse`.
+                  properties:
+                    location_descriptor:
+                      description: >-
+                        The ATM location to simulate, such as a street address
+                        or branch descriptor.
+                      maxLength: 5000
+                      type: string
+                    name_descriptor:
+                      description: >-
+                        The ATM institution or operator name, label, or
+                        identifier to simulate.
+                      maxLength: 5000
+                      type: string
+                  title: atm_data_specs
+                  type: object
+                  x-stripeMostCommon:
+                    - location_descriptor
+                    - name_descriptor
                 card:
                   description: Card associated with this unlinked refund transaction.
                   maxLength: 5000

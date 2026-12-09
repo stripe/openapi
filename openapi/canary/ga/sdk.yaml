@@ -10,8 +10,8 @@ info:
     email: dev-platform@stripe.com
   version: development
   x-stripeCommit:
-    v1: 257ffe4c63fe8ed3f2266ec42c83cff26da29314
-    v2: 8d8352e49cbd4bd18985654b4f467cdb0766d3a7
+    v1: eb5e4859aa89062411252d93846e9afceca359bc
+    v2: f86616d1549aec8d8c13ef08c488d077a1c8dd07
   x-stripeReleasePhase: ga
   x-stripeSpecAudience: sdk
   x-stripeSpecFilename: spec3.ga.sdk
@@ -61492,6 +61492,12 @@ paths:
                   title: radar_options_with_peval_options
                   type: object
                   properties:
+                    is_free_trial:
+                      type: boolean
+                      description: "Whether this transaction starts a free trial.\
+                        \ Set to `true` for a free trial or `false` otherwise. If\
+                        \ omitted, retains the previously set value. If never set,\
+                        \ Stripe uses Billing or metadata to determine trial status."
                     referrer:
                       description: The referrer URL of the current checkout session.
                         You can use this to supply session-level referrer data when
@@ -61511,6 +61517,7 @@ paths:
                   description: "Options to configure Radar. Learn more about [Radar\
                     \ Sessions](https://docs.stripe.com/radar/radar-session)."
                   x-stripeMostCommon:
+                  - is_free_trial
                   - is_free_trial_transaction
                   - payment_evaluation_options
                   - referrer
@@ -76534,6 +76541,12 @@ paths:
                   title: radar_options_with_peval_options
                   type: object
                   properties:
+                    is_free_trial:
+                      type: boolean
+                      description: "Whether this transaction starts a free trial.\
+                        \ Set to `true` for a free trial or `false` otherwise. If\
+                        \ omitted, retains the previously set value. If never set,\
+                        \ Stripe uses Billing or metadata to determine trial status."
                     referrer:
                       description: The referrer URL of the current checkout session.
                         You can use this to supply session-level referrer data when
@@ -76553,6 +76566,7 @@ paths:
                   description: "Options to configure Radar. Learn more about [Radar\
                     \ Sessions](https://docs.stripe.com/radar/radar-session)."
                   x-stripeMostCommon:
+                  - is_free_trial
                   - is_free_trial_transaction
                   - payment_evaluation_options
                   - referrer
@@ -98069,6 +98083,7 @@ paths:
                   - experiment_start_date
                   - experiment_status
                   - experiment_statuses
+                  - expiry_as_of
                   - external_sanctions_status
                   - fee_category
                   - fee_rows
@@ -98145,6 +98160,7 @@ paths:
                   - include_efw
                   - include_projections
                   - include_protected_disputes
+                  - include_recently_expired
                   - inclusive
                   - incurred_by
                   - incurred_by_ids
@@ -101636,6 +101652,21 @@ paths:
                   - vipps
                   - wechat_pay
                   - wero
+                radar_options:
+                  title: setup_intent_radar_options
+                  type: object
+                  properties:
+                    is_free_trial:
+                      type: boolean
+                      description: "Whether this transaction starts a free trial.\
+                        \ Set to `true` for a free trial or `false` otherwise. If\
+                        \ omitted, retains the previously set value. If never set,\
+                        \ Stripe uses Billing or metadata to determine trial status."
+                  description: Options to configure Radar.
+                  x-stripeMostCommon:
+                  - is_free_trial
+                  - is_free_trial_transaction
+                  - skip_rules
                 return_url:
                   maxLength: 2048
                   type: string
@@ -101723,6 +101754,9 @@ paths:
                 style: deepObject
                 explode: true
               payment_method_options:
+                style: deepObject
+                explode: true
+              radar_options:
                 style: deepObject
                 explode: true
               single_use:
@@ -106506,6 +106540,21 @@ paths:
                   - vipps
                   - wechat_pay
                   - wero
+                radar_options:
+                  title: setup_intent_radar_options
+                  type: object
+                  properties:
+                    is_free_trial:
+                      type: boolean
+                      description: "Whether this transaction starts a free trial.\
+                        \ Set to `true` for a free trial or `false` otherwise. If\
+                        \ omitted, retains the previously set value. If never set,\
+                        \ Stripe uses Billing or metadata to determine trial status."
+                  description: Options to configure Radar.
+                  x-stripeMostCommon:
+                  - is_free_trial
+                  - is_free_trial_transaction
+                  - skip_rules
                 return_url:
                   maxLength: 2048
                   type: string
@@ -106536,6 +106585,9 @@ paths:
                 style: deepObject
                 explode: true
               payment_method_options:
+                style: deepObject
+                explode: true
+              radar_options:
                 style: deepObject
                 explode: true
         required: false
@@ -115275,6 +115327,7 @@ paths:
       parameters:
       - name: subscription_exposed_id
         in: path
+        description: Unique identifier for the object.
         required: true
         style: simple
         explode: false
@@ -117617,6 +117670,7 @@ paths:
       parameters:
       - name: subscription
         in: path
+        description: Unique identifier for the object.
         required: true
         style: simple
         explode: false
@@ -126645,12 +126699,1698 @@ paths:
               schema:
                 $ref: '#/components/schemas/error'
       x-stableId: create_terminal_connection_token
+  /v1/terminal/deploy_plans:
+    get:
+      summary: List all DeployPlans
+      description: <p>Returns a list of <code>DeployPlan</code> objects.</p>
+      operationId: GetTerminalDeployPlans
+      parameters:
+      - name: device_deploy_group
+        in: query
+        description: The ID of DeviceDeployGroup that attaches with DeployPlans
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+      - name: ending_before
+        in: query
+        description: "A cursor for use in pagination. `ending_before` is an object\
+          \ ID that defines your place in the list. For instance, if you make a list\
+          \ request and receive 100 objects, starting with `obj_bar`, your subsequent\
+          \ call can include `ending_before=obj_bar` in order to fetch the previous\
+          \ page of the list."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
+      - name: expand
+        in: query
+        description: Specifies which fields in the response should be expanded.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            maxLength: 5000
+            type: string
+        x-stripeLessCommon: true
+      - name: limit
+        in: query
+        description: "A limit on the number of objects to be returned. Limit can range\
+          \ between 1 and 100, and the default is 10."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+        x-stripeLessCommon: true
+      - name: starting_after
+        in: query
+        description: "A cursor for use in pagination. `starting_after` is an object\
+          \ ID that defines your place in the list. For instance, if you make a list\
+          \ request and receive 100 objects, ending with `obj_foo`, your subsequent\
+          \ call can include `starting_after=obj_foo` in order to fetch the next page\
+          \ of the list."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
+      - name: status
+        in: query
+        description: One or more current statuses of DeployPlans.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - active
+            - canceled
+            - completed
+            - paused
+            - submitted
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                title: TerminalDeployPlanDeployPlanList
+                required:
+                - data
+                - has_more
+                - object
+                - url
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/terminal.deploy_plan'
+                  has_more:
+                    type: boolean
+                    description: True if this list has another page of items after
+                      this one that can be fetched.
+                  object:
+                    type: string
+                    description: String representing the object's type. Objects of
+                      the same type share the same value. Always has the value `list`.
+                    enum:
+                    - list
+                  url:
+                    maxLength: 5000
+                    pattern: ^/v1/terminal/deploy_plans
+                    type: string
+                    description: The URL where this list can be accessed.
+                description: ""
+                x-expandableFields:
+                - data
+                x-stripeMostCommon:
+                - data
+                - has_more
+                - object
+                - url
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: list_terminal_deploy_plans
+    post:
+      summary: Create a DeployPlan
+      description: <p>Creates a new <code>DeployPlan</code> object.</p>
+      operationId: PostTerminalDeployPlans
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              required:
+              - device_deploy_group
+              - mandatory_update_configuration
+              type: object
+              properties:
+                description:
+                  maxLength: 1000
+                  type: string
+                  description: Detailed explanation about changes introduced in the
+                    deploy plan
+                device_asset_versions_to_install:
+                  type: array
+                  description: A list of IDs of DeviceAssetVersion objects to install.
+                  items:
+                    type: string
+                device_assets_to_uninstall:
+                  type: array
+                  description: A list of IDs of DeviceAsset objects to uninstall.
+                    Any version of this asset will be uninstalled.
+                  items:
+                    type: string
+                device_deploy_group:
+                  maxLength: 5000
+                  type: string
+                  description: The ID of DeviceDeployGroup to deploy asset versions
+                    to
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+                mandatory_update_configuration:
+                  title: mandatory_update_configuration_v2_param
+                  required:
+                  - type
+                  type: object
+                  properties:
+                    deferred:
+                      title: deferred_param
+                      required:
+                      - mandatory_at
+                      type: object
+                      properties:
+                        mandatory_at:
+                          minimum: 1
+                          type: integer
+                          description: A timestamp (measured in seconds since the
+                            Unix epoch) representing when the updates should be enforced.
+                          format: unix-time
+                      description: Configuration for updates that become mandatory
+                        at a specified future time.
+                      x-stripeMostCommon:
+                      - mandatory_at
+                    immediate:
+                      title: empty_param_struct
+                      type: object
+                      properties: {}
+                      description: Configuration for updates that become mandatory
+                        immediately.
+                    never:
+                      title: empty_param_struct
+                      type: object
+                      properties: {}
+                      description: Configuration for updates that never become mandatory.
+                    type:
+                      type: string
+                      description: The type of mandatory update configuration.
+                      enum:
+                      - deferred
+                      - immediate
+                      - never
+                      x-stripeEnum:
+                        kind: open
+                        values:
+                        - description: Enforce the updates at the timestamp specified
+                            by `deferred.mandatory_at`. Devices may postpone the updates
+                            until then.
+                          value: deferred
+                        - description: Enforce the updates immediately. Devices install
+                            the updates the next time they are able to apply them.
+                          value: immediate
+                        - description: Never enforce the updates. Devices may postpone
+                            installing the updates indefinitely.
+                          value: never
+                  description: "An object representing when updates should be enforced.\
+                    \ Set `type` to `immediate`, `deferred`, or `never`."
+                  x-stripeMostCommon:
+                  - deferred
+                  - immediate
+                  - never
+                  - type
+                name:
+                  maxLength: 1000
+                  type: string
+                  description: Brief explanation about changes introduced in the deploy
+                    plan
+                preferred_device_assets:
+                  title: preferred_device_assets_v2_param
+                  required:
+                  - android_apk
+                  type: object
+                  properties:
+                    android_apk:
+                      title: android_apk_param
+                      type: object
+                      properties:
+                        default_launch_app:
+                          type: string
+                          description: ID of the DeviceAsset for the app that launches
+                            automatically when the device starts
+                      description: Preferred Android APK device assets
+                      x-stripeMostCommon:
+                      - checkout_apps
+                      - default_launch_app
+                  description: Preferred device assets to use for the deployment
+                  x-stripeMostCommon:
+                  - android_apk
+                rollout_percentages:
+                  type: array
+                  description: Percentages that deploy plan should go through during
+                    rollout
+                  items:
+                    maximum: 100
+                    minimum: 0
+                    type: integer
+              additionalProperties: false
+              x-stripeMostCommon:
+              - description
+              - device_asset_versions_to_install
+              - device_assets_to_uninstall
+              - device_deploy_group
+              - mandatory_update_configuration
+              - name
+              - preferred_device_assets
+              - rollout_percentages
+            encoding:
+              device_asset_versions_to_install:
+                style: deepObject
+                explode: true
+              device_assets_to_uninstall:
+                style: deepObject
+                explode: true
+              expand:
+                style: deepObject
+                explode: true
+              mandatory_update_configuration:
+                style: deepObject
+                explode: true
+              preferred_device_assets:
+                style: deepObject
+                explode: true
+              rollout_percentages:
+                style: deepObject
+                explode: true
+        required: true
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.deploy_plan'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: create_terminal_deploy_plan
+  /v1/terminal/deploy_plans/{deploy_plan}:
+    get:
+      summary: Retrieve a DeployPlan
+      description: <p>Retrieve a <code>DeployPlan</code> object.</p>
+      operationId: GetTerminalDeployPlansDeployPlan
+      parameters:
+      - name: deploy_plan
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      - name: expand
+        in: query
+        description: Specifies which fields in the response should be expanded.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            maxLength: 5000
+            type: string
+        x-stripeLessCommon: true
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.deploy_plan'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: retrieve_terminal_deploy_plan
+  /v1/terminal/deploy_plans/{deploy_plan}/activate:
+    post:
+      summary: Activate progressive DeployPlan
+      description: <p>Moving <code>DeployPlan</code> to activated state.</p>
+      operationId: PostTerminalDeployPlansDeployPlanActivate
+      parameters:
+      - name: deploy_plan
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+              additionalProperties: false
+            encoding:
+              expand:
+                style: deepObject
+                explode: true
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.deploy_plan'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: activate_terminal_deploy_plan
+  /v1/terminal/deploy_plans/{deploy_plan}/advance:
+    post:
+      summary: Advance progressive DeployPlan
+      description: <p>Advancing progress <code>DeployPlan</code> object to next rollout
+        stage.</p>
+      operationId: PostTerminalDeployPlansDeployPlanAdvance
+      parameters:
+      - name: deploy_plan
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              required:
+              - target_rollout_percentage
+              type: object
+              properties:
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+                target_rollout_percentage:
+                  maximum: 100
+                  minimum: 0
+                  type: integer
+                  description: Rollout percentage to which the deploy plan should
+                    advance.
+              additionalProperties: false
+              x-stripeMostCommon:
+              - target_rollout_percentage
+            encoding:
+              expand:
+                style: deepObject
+                explode: true
+        required: true
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.deploy_plan'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: advance_terminal_deploy_plan
+  /v1/terminal/deploy_plans/{deploy_plan}/pause:
+    post:
+      summary: Pause progressive DeployPlan
+      description: <p>Moving <code>DeployPlan</code> to paused state.</p>
+      operationId: PostTerminalDeployPlansDeployPlanPause
+      parameters:
+      - name: deploy_plan
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+              additionalProperties: false
+            encoding:
+              expand:
+                style: deepObject
+                explode: true
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.deploy_plan'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: pause_terminal_deploy_plan
+  /v1/terminal/device_asset_versions:
+    get:
+      summary: List all DeviceAssetVersions
+      description: <p>Returns a list of <code>DeviceAssetVersion</code> objects.</p>
+      operationId: GetTerminalDeviceAssetVersions
+      parameters:
+      - name: device_asset
+        in: query
+        description: ID of this object's DeviceAsset
+        required: true
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: ending_before
+        in: query
+        description: "A cursor for use in pagination. `ending_before` is an object\
+          \ ID that defines your place in the list. For instance, if you make a list\
+          \ request and receive 100 objects, starting with `obj_bar`, your subsequent\
+          \ call can include `ending_before=obj_bar` in order to fetch the previous\
+          \ page of the list."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
+      - name: expand
+        in: query
+        description: Specifies which fields in the response should be expanded.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            maxLength: 5000
+            type: string
+        x-stripeLessCommon: true
+      - name: limit
+        in: query
+        description: "A limit on the number of objects to be returned. Limit can range\
+          \ between 1 and 100, and the default is 10."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+        x-stripeLessCommon: true
+      - name: starting_after
+        in: query
+        description: "A cursor for use in pagination. `starting_after` is an object\
+          \ ID that defines your place in the list. For instance, if you make a list\
+          \ request and receive 100 objects, ending with `obj_foo`, your subsequent\
+          \ call can include `starting_after=obj_foo` in order to fetch the next page\
+          \ of the list."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                title: TerminalDeviceAssetVersionDeviceAssetVersionList
+                required:
+                - data
+                - has_more
+                - object
+                - url
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/terminal.device_asset_version'
+                  has_more:
+                    type: boolean
+                    description: True if this list has another page of items after
+                      this one that can be fetched.
+                  next_page_token:
+                    maxLength: 5000
+                    type: string
+                  object:
+                    type: string
+                    description: String representing the object's type. Objects of
+                      the same type share the same value. Always has the value `list`.
+                    enum:
+                    - list
+                  url:
+                    maxLength: 5000
+                    pattern: ^/v1/terminal/device_asset_versions
+                    type: string
+                    description: The URL where this list can be accessed.
+                description: ""
+                x-expandableFields:
+                - data
+                x-stripeMostCommon:
+                - data
+                - has_more
+                - next_page_token
+                - object
+                - url
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: list_terminal_device_asset_versions
+    post:
+      summary: Create a DeviceAssetVersion
+      description: <p>Creates a new <code>DeviceAssetVersion</code> object.</p>
+      operationId: PostTerminalDeviceAssetVersions
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              required:
+              - compatible_device_types
+              - device_asset
+              - file
+              type: object
+              properties:
+                app_review:
+                  title: app_review
+                  type: object
+                  properties:
+                    instructions:
+                      description: Optional instructions and test credentials for
+                        the app reviewer to complete review
+                      anyOf:
+                      - maxLength: 2000
+                        type: string
+                      - type: string
+                        enum:
+                        - ""
+                  description: Field that contains app review related data
+                  x-stripeMostCommon:
+                  - email_addresses
+                  - instructions
+                compatible_device_types:
+                  type: array
+                  description: List of compatible device types for this object
+                  items:
+                    type: string
+                    enum:
+                    - stripe_s700
+                    - stripe_s700_devkit
+                    - stripe_s710
+                    - stripe_s710_devkit
+                    - stripe_t600
+                    - stripe_t600_devkit
+                    - verifone_ux700
+                    - verifone_ux700_devkit
+                    - verifone_v660p
+                    - verifone_v660p_devkit
+                    x-stripeBypassValidation: true
+                device_asset:
+                  maxLength: 5000
+                  type: string
+                  description: ID of this object's DeviceAsset
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+                file:
+                  type: string
+                  description: ID of File object used to create this object
+              additionalProperties: false
+              x-stripeMostCommon:
+              - app_review
+              - compatible_device_types
+              - device_asset
+              - file
+            encoding:
+              app_review:
+                style: deepObject
+                explode: true
+              compatible_device_types:
+                style: deepObject
+                explode: true
+              expand:
+                style: deepObject
+                explode: true
+        required: true
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset_version'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: create_terminal_device_asset_version
+  /v1/terminal/device_asset_versions/{device_asset_version}:
+    get:
+      summary: Retrieve a DeviceAssetVersion
+      description: <p>Retrieve a <code>DeviceAssetVersion</code> object.</p>
+      operationId: GetTerminalDeviceAssetVersionsDeviceAssetVersion
+      parameters:
+      - name: device_asset_version
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: expand
+        in: query
+        description: Specifies which fields in the response should be expanded.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            maxLength: 5000
+            type: string
+        x-stripeLessCommon: true
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset_version'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: retrieve_terminal_device_asset_version
+    post:
+      summary: Update a DeviceAssetVersion
+      description: <p>Update a <code>DeviceAssetVersion</code> object.</p>
+      operationId: PostTerminalDeviceAssetVersionsDeviceAssetVersion
+      parameters:
+      - name: device_asset_version
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                app_review:
+                  title: app_review
+                  type: object
+                  properties:
+                    instructions:
+                      description: Optional instructions and test credentials for
+                        the app reviewer to complete review
+                      anyOf:
+                      - maxLength: 2000
+                        type: string
+                      - type: string
+                        enum:
+                        - ""
+                  description: Field that contains app review related data
+                  x-stripeMostCommon:
+                  - email_addresses
+                  - instructions
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+              additionalProperties: false
+              x-stripeMostCommon:
+              - app_review
+            encoding:
+              app_review:
+                style: deepObject
+                explode: true
+              expand:
+                style: deepObject
+                explode: true
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset_version'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: update_terminal_device_asset_version
+  /v1/terminal/device_asset_versions/{device_asset_version}/archive:
+    post:
+      summary: Archive a DeviceAssetVersion
+      description: <p>Archives a <code>DeviceAssetVersion</code> object.</p>
+      operationId: PostTerminalDeviceAssetVersionsDeviceAssetVersionArchive
+      parameters:
+      - name: device_asset_version
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+              additionalProperties: false
+            encoding:
+              expand:
+                style: deepObject
+                explode: true
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset_version'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: archive_terminal_device_asset_version
+  /v1/terminal/device_asset_versions/{device_asset_version}/unarchive:
+    post:
+      summary: Unarchive a DeviceAssetVersion
+      description: <p>Unarchives a <code>DeviceAssetVersion</code> object.</p>
+      operationId: PostTerminalDeviceAssetVersionsDeviceAssetVersionUnarchive
+      parameters:
+      - name: device_asset_version
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+              additionalProperties: false
+            encoding:
+              expand:
+                style: deepObject
+                explode: true
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset_version'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: unarchive_terminal_device_asset_version
+  /v1/terminal/device_assets:
+    get:
+      summary: List all DeviceAssets
+      description: <p>Returns a list of <code>DeviceAsset</code> objects.</p>
+      operationId: GetTerminalDeviceAssets
+      parameters:
+      - name: ending_before
+        in: query
+        description: "A cursor for use in pagination. `ending_before` is an object\
+          \ ID that defines your place in the list. For instance, if you make a list\
+          \ request and receive 100 objects, starting with `obj_bar`, your subsequent\
+          \ call can include `ending_before=obj_bar` in order to fetch the previous\
+          \ page of the list."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
+      - name: expand
+        in: query
+        description: Specifies which fields in the response should be expanded.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            maxLength: 5000
+            type: string
+        x-stripeLessCommon: true
+      - name: limit
+        in: query
+        description: "A limit on the number of objects to be returned. Limit can range\
+          \ between 1 and 100, and the default is 10."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+        x-stripeLessCommon: true
+      - name: starting_after
+        in: query
+        description: "A cursor for use in pagination. `starting_after` is an object\
+          \ ID that defines your place in the list. For instance, if you make a list\
+          \ request and receive 100 objects, ending with `obj_foo`, your subsequent\
+          \ call can include `starting_after=obj_foo` in order to fetch the next page\
+          \ of the list."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
+      - name: type
+        in: query
+        description: The type of DeviceAssets to list
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          enum:
+          - android_apk
+          x-stripeEnum:
+            kind: open
+            values:
+            - description: The device asset is an Android APK application package.
+              value: android_apk
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                title: TerminalDeviceAssetDeviceAssetList
+                required:
+                - data
+                - has_more
+                - object
+                - url
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/terminal.device_asset'
+                  has_more:
+                    type: boolean
+                    description: True if this list has another page of items after
+                      this one that can be fetched.
+                  next_page_token:
+                    maxLength: 5000
+                    type: string
+                  object:
+                    type: string
+                    description: String representing the object's type. Objects of
+                      the same type share the same value. Always has the value `list`.
+                    enum:
+                    - list
+                  url:
+                    maxLength: 5000
+                    pattern: ^/v1/terminal/device_assets
+                    type: string
+                    description: The URL where this list can be accessed.
+                description: ""
+                x-expandableFields:
+                - data
+                x-stripeMostCommon:
+                - data
+                - has_more
+                - next_page_token
+                - object
+                - url
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: list_terminal_device_assets
+    post:
+      summary: Create a DeviceAsset
+      description: <p>Creates a new <code>DeviceAsset</code> object.</p>
+      operationId: PostTerminalDeviceAssets
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              required:
+              - name
+              - type
+              type: object
+              properties:
+                android_apk:
+                  title: android_apk
+                  required:
+                  - package_name
+                  type: object
+                  properties:
+                    package_name:
+                      maxLength: 5000
+                      type: string
+                      description: "The app's Android application ID. Must contain\
+                        \ at least two dot-separated segments, each starting with\
+                        \ an ASCII letter and containing only ASCII letters, digits,\
+                        \ or underscores. Must be 95 characters or fewer."
+                  description: Metadata about the DeviceAsset if the type is android_apk
+                  x-stripeMostCommon:
+                  - package_name
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+                name:
+                  maxLength: 5000
+                  type: string
+                  description: Name of this DeviceAsset
+                type:
+                  type: string
+                  description: Type of this DeviceAsset
+                  enum:
+                  - android_apk
+                  x-stripeEnum:
+                    kind: open
+                    values:
+                    - description: The device asset is an Android APK application
+                        package.
+                      value: android_apk
+              additionalProperties: false
+              x-stripeMostCommon:
+              - android_apk
+              - name
+              - type
+            encoding:
+              android_apk:
+                style: deepObject
+                explode: true
+              expand:
+                style: deepObject
+                explode: true
+        required: true
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: create_terminal_device_asset
+  /v1/terminal/device_assets/{device_asset}:
+    get:
+      summary: Retrieve a DeviceAsset
+      description: <p>Retrieve a <code>DeviceAsset</code> object.</p>
+      operationId: GetTerminalDeviceAssetsDeviceAsset
+      parameters:
+      - name: device_asset
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: expand
+        in: query
+        description: Specifies which fields in the response should be expanded.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            maxLength: 5000
+            type: string
+        x-stripeLessCommon: true
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: retrieve_terminal_device_asset
+  /v1/terminal/device_assets/{device_asset}/archive:
+    post:
+      summary: Archive a DeviceAsset
+      description: <p>Archives a <code>DeviceAsset</code> object.</p>
+      operationId: PostTerminalDeviceAssetsDeviceAssetArchive
+      parameters:
+      - name: device_asset
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+              additionalProperties: false
+            encoding:
+              expand:
+                style: deepObject
+                explode: true
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: archive_terminal_device_asset
+  /v1/terminal/device_assets/{device_asset}/unarchive:
+    post:
+      summary: Unarchive a DeviceAsset
+      description: <p>Unarchives a <code>DeviceAsset</code> object.</p>
+      operationId: PostTerminalDeviceAssetsDeviceAssetUnarchive
+      parameters:
+      - name: device_asset
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+              additionalProperties: false
+            encoding:
+              expand:
+                style: deepObject
+                explode: true
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_asset'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: unarchive_terminal_device_asset
+  /v1/terminal/device_deploy_groups:
+    get:
+      summary: List all DeviceDeployGroups
+      description: <p>Returns a list of <code>DeviceDeployGroup</code> objects.</p>
+      operationId: GetTerminalDeviceDeployGroups
+      parameters:
+      - name: device_type
+        in: query
+        description: Device type that maps to a deploy group
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          enum:
+          - stripe_s700
+          - stripe_s700_devkit
+          - stripe_s710
+          - stripe_s710_devkit
+          - stripe_t600
+          - stripe_t600_devkit
+          - verifone_ux700
+          - verifone_ux700_devkit
+          - verifone_v660p
+          - verifone_v660p_devkit
+          x-stripeBypassValidation: true
+      - name: ending_before
+        in: query
+        description: "A cursor for use in pagination. `ending_before` is an object\
+          \ ID that defines your place in the list. For instance, if you make a list\
+          \ request and receive 100 objects, starting with `obj_bar`, your subsequent\
+          \ call can include `ending_before=obj_bar` in order to fetch the previous\
+          \ page of the list."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
+      - name: expand
+        in: query
+        description: Specifies which fields in the response should be expanded.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            maxLength: 5000
+            type: string
+        x-stripeLessCommon: true
+      - name: is_default
+        in: query
+        description: Whether or not to return default device deploy groups
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: boolean
+      - name: limit
+        in: query
+        description: "A limit on the number of objects to be returned. Limit can range\
+          \ between 1 and 100, and the default is 10."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+        x-stripeLessCommon: true
+      - name: starting_after
+        in: query
+        description: "A cursor for use in pagination. `starting_after` is an object\
+          \ ID that defines your place in the list. For instance, if you make a list\
+          \ request and receive 100 objects, ending with `obj_foo`, your subsequent\
+          \ call can include `starting_after=obj_foo` in order to fetch the next page\
+          \ of the list."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                title: TerminalDeviceDeployGroupDeviceDeployGroupList
+                required:
+                - data
+                - has_more
+                - object
+                - url
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/terminal.device_deploy_group'
+                  has_more:
+                    type: boolean
+                    description: True if this list has another page of items after
+                      this one that can be fetched.
+                  next_page_token:
+                    maxLength: 5000
+                    type: string
+                  object:
+                    type: string
+                    description: String representing the object's type. Objects of
+                      the same type share the same value. Always has the value `list`.
+                    enum:
+                    - list
+                  url:
+                    maxLength: 5000
+                    pattern: ^/v1/terminal/device_deploy_groups
+                    type: string
+                    description: The URL where this list can be accessed.
+                description: ""
+                x-expandableFields:
+                - data
+                x-stripeMostCommon:
+                - data
+                - has_more
+                - next_page_token
+                - object
+                - url
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: list_terminal_device_deploy_groups
+    post:
+      summary: Create a DeviceDeployGroup
+      description: <p>Creates a new <code>DeviceDeployGroup</code> object.</p>
+      operationId: PostTerminalDeviceDeployGroups
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              required:
+              - compatible_device_types
+              - name
+              type: object
+              properties:
+                compatible_device_types:
+                  type: array
+                  description: List of compatible device types for this device deploy
+                    group.
+                  items:
+                    type: string
+                    enum:
+                    - stripe_s700
+                    - stripe_s700_devkit
+                    - stripe_s710
+                    - stripe_s710_devkit
+                    - stripe_t600
+                    - stripe_t600_devkit
+                    - verifone_ux700
+                    - verifone_ux700_devkit
+                    - verifone_v660p
+                    - verifone_v660p_devkit
+                    x-stripeBypassValidation: true
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+                is_default:
+                  type: boolean
+                  description: Whether or not this is the default device deploy group.
+                name:
+                  maxLength: 5000
+                  type: string
+                  description: Name of the device deploy group.
+              additionalProperties: false
+              x-stripeMostCommon:
+              - compatible_device_types
+              - is_default
+              - name
+            encoding:
+              compatible_device_types:
+                style: deepObject
+                explode: true
+              expand:
+                style: deepObject
+                explode: true
+        required: true
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_deploy_group'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: create_terminal_device_deploy_group
+  /v1/terminal/device_deploy_groups/{device_deploy_group}:
+    get:
+      summary: Retrieve a DeviceDeployGroup
+      description: <p>Retrieves a <code>DeviceDeployGroup</code> object.</p>
+      operationId: GetTerminalDeviceDeployGroupsDeviceDeployGroup
+      parameters:
+      - name: device_deploy_group
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      - name: expand
+        in: query
+        description: Specifies which fields in the response should be expanded.
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: array
+          items:
+            maxLength: 5000
+            type: string
+        x-stripeLessCommon: true
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_deploy_group'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: retrieve_terminal_device_deploy_group
+    post:
+      summary: Update a DeviceDeployGroup
+      description: <p>Updates a new <code>DeviceDeployGroup</code> object.</p>
+      operationId: PostTerminalDeviceDeployGroupsDeviceDeployGroup
+      parameters:
+      - name: device_deploy_group
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                compatible_device_types:
+                  type: array
+                  description: List of compatible device types for this device deploy
+                    group.
+                  items:
+                    type: string
+                    enum:
+                    - stripe_s700
+                    - stripe_s700_devkit
+                    - stripe_s710
+                    - stripe_s710_devkit
+                    - stripe_t600
+                    - stripe_t600_devkit
+                    - verifone_ux700
+                    - verifone_ux700_devkit
+                    - verifone_v660p
+                    - verifone_v660p_devkit
+                    x-stripeBypassValidation: true
+                expand:
+                  type: array
+                  description: Specifies which fields in the response should be expanded.
+                  items:
+                    maxLength: 5000
+                    type: string
+                name:
+                  maxLength: 5000
+                  type: string
+                  description: Name of the device deploy group.
+              additionalProperties: false
+              x-stripeMostCommon:
+              - compatible_device_types
+              - name
+            encoding:
+              compatible_device_types:
+                style: deepObject
+                explode: true
+              expand:
+                style: deepObject
+                explode: true
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/terminal.device_deploy_group'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: update_terminal_device_deploy_group
+    delete:
+      summary: Delete a DeviceDeployGroup
+      description: <p>Deletes a <code>DeviceDeployGroup</code> object. Remove all
+        location assignments from the deploy group before deleting it.</p>
+      operationId: DeleteTerminalDeviceDeployGroupsDeviceDeployGroup
+      parameters:
+      - name: device_deploy_group
+        in: path
+        description: Unique identifier for the object.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 5000
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+            encoding: {}
+        required: false
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/deleted_terminal.device_deploy_group'
+        default:
+          description: Error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+      x-stableId: delete_terminal_device_deploy_group
   /v1/terminal/locations:
     get:
       summary: List all Locations
       description: <p>Returns a list of <code>Location</code> objects.</p>
       operationId: GetTerminalLocations
       parameters:
+      - name: device_deploy_group
+        in: query
+        description: "If present, filter locations by DeviceDeployGroup ID."
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
       - name: ending_before
         in: query
         description: "A cursor for use in pagination. `ending_before` is an object\
@@ -127189,6 +128929,16 @@ paths:
                   - type: string
                     enum:
                     - ""
+                device_deploy_groups:
+                  description: An array of device deploy groups.
+                  anyOf:
+                  - type: array
+                    items:
+                      maxLength: 5000
+                      type: string
+                  - type: string
+                    enum:
+                    - ""
                 display_name:
                   description: A name for the location.
                   anyOf:
@@ -127255,6 +129005,9 @@ paths:
                 style: deepObject
                 explode: true
               address_kanji:
+                style: deepObject
+                explode: true
+              device_deploy_groups:
                 style: deepObject
                 explode: true
               expand:
@@ -127409,6 +129162,45 @@ paths:
       description: <p>Returns a list of <code>Reader</code> objects.</p>
       operationId: GetTerminalReaders
       parameters:
+      - name: deployment_details
+        in: query
+        description: Filters readers by deployment details
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          title: deployment_details_filter_params
+          required:
+          - completion_statuses
+          type: object
+          properties:
+            completion_statuses:
+              type: array
+              description: Filters readers by deployment completion status
+              items:
+                type: string
+                enum:
+                - deferred_battery_insufficient
+                - deferred_user
+                - failed_download
+                - failed_install
+                - failed_unknown
+                - pending
+                - served
+                - success
+          x-stripeMostCommon:
+          - completion_statuses
+        x-stripeLessCommon: true
+      - name: device_deploy_group
+        in: query
+        description: Filters readers by device deploy group
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 5000
+          type: string
+        x-stripeLessCommon: true
       - name: device_type
         in: query
         description: Filters readers by device type
@@ -144001,9 +145793,14 @@ paths:
                     - tax.settings.updated
                     - tax_rate.created
                     - tax_rate.updated
+                    - terminal.device_asset_version.app_review_approved
+                    - terminal.device_asset_version.app_review_rejected
                     - terminal.reader.action_failed
                     - terminal.reader.action_succeeded
                     - terminal.reader.action_updated
+                    - terminal.reader.deployment_deferred
+                    - terminal.reader.deployment_failed
+                    - terminal.reader.deployment_succeeded
                     - test_helpers.test_clock.advancing
                     - test_helpers.test_clock.created
                     - test_helpers.test_clock.deleted
@@ -144425,9 +146222,14 @@ paths:
                     - tax.settings.updated
                     - tax_rate.created
                     - tax_rate.updated
+                    - terminal.device_asset_version.app_review_approved
+                    - terminal.device_asset_version.app_review_rejected
                     - terminal.reader.action_failed
                     - terminal.reader.action_succeeded
                     - terminal.reader.action_updated
+                    - terminal.reader.deployment_deferred
+                    - terminal.reader.deployment_failed
+                    - terminal.reader.deployment_succeeded
                     - test_helpers.test_clock.advancing
                     - test_helpers.test_clock.created
                     - test_helpers.test_clock.deleted
@@ -163922,6 +165724,7 @@ paths:
                 - $ref: '#/components/schemas/v2.error.idempotency_error'
                 - $ref: '#/components/schemas/v2.error.invalid_fields'
                 - $ref: '#/components/schemas/v2.error.not_found'
+                - $ref: '#/components/schemas/v2.error.platform_rejected_cannot_unreject'
                 - $ref: '#/components/schemas/v2.error.v1_account_instead_of_v2_account'
                 - $ref: '#/components/schemas/v2.error'
       x-stableId: v2_method_unreject_account
@@ -163961,6 +165764,10 @@ paths:
       - code: not_found
         description: The resource wasn't found.
         httpStatusCode: 404
+      - code: platform_rejected_cannot_unreject
+        description: The Account cannot be unrejected because the platform that controls
+          it is rejected.
+        httpStatusCode: 400
       - code: v1_account_instead_of_v2_account
         description: V1 Account ID cannot be used in V2 Account APIs.
         httpStatusCode: 400
@@ -168662,6 +170469,13 @@ paths:
                         \ a Payments API `pm_` PaymentMethod."
                   description: The verified bank account credential to debit for this
                     InboundTransfer.
+                metadata:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: Set of key-value pairs that you can attach to an object.
+                    This can be useful for storing additional information about the
+                    object in a structured format.
                 to:
                   required:
                   - currency
@@ -179415,6 +181229,7 @@ components:
           - bank_account_unusable
           - bank_account_unverified
           - bank_account_verification_failed
+          - billing_cycle_anchor_invalid_timestamp
           - billing_invalid_mandate
           - bitcoin_upgrade_required
           - capability_not_active
@@ -194211,6 +196026,39 @@ components:
       x-stripeResource:
         class_name: DeletedConfiguration
         in_package: Terminal
+    deleted_terminal.device_deploy_group:
+      title: TerminalDeviceDeployGroupDeletedDeviceDeployGroup
+      required:
+      - deleted
+      - id
+      - object
+      type: object
+      properties:
+        deleted:
+          type: boolean
+          description: Always true for a deleted object
+          enum:
+          - true
+        id:
+          maxLength: 5000
+          type: string
+          description: Unique identifier for the object.
+        object:
+          type: string
+          description: String representing the object's type. Objects of the same
+            type share the same value.
+          enum:
+          - terminal.device_deploy_group
+      description: ""
+      x-expandableFields: []
+      x-resourceId: deleted_terminal.device_deploy_group
+      x-stripeMostCommon:
+      - deleted
+      - id
+      - object
+      x-stripeResource:
+        class_name: DeletedDeviceDeployGroup
+        in_package: Terminal
     deleted_terminal.location:
       title: TerminalLocationDeletedLocation
       required:
@@ -196403,9 +198251,14 @@ components:
           - tax.settings.updated
           - tax_rate.created
           - tax_rate.updated
+          - terminal.device_asset_version.app_review_approved
+          - terminal.device_asset_version.app_review_rejected
           - terminal.reader.action_failed
           - terminal.reader.action_succeeded
           - terminal.reader.action_updated
+          - terminal.reader.deployment_deferred
+          - terminal.reader.deployment_failed
+          - terminal.reader.deployment_succeeded
           - test_helpers.test_clock.advancing
           - test_helpers.test_clock.created
           - test_helpers.test_clock.deleted
@@ -218545,7 +220398,7 @@ components:
             \ [Invoices](/api/invoices/object), and [Subscriptions](/api/subscriptions/object)."
           nullable: true
           anyOf:
-          - $ref: '#/components/schemas/payment_pages_checkout_session_managed_payments'
+          - $ref: '#/components/schemas/smor_resource_managed_payments'
         metadata:
           type: object
           additionalProperties:
@@ -251567,6 +253420,581 @@ components:
       x-stripeResource:
         class_name: ConnectionToken
         in_package: Terminal
+    terminal.deploy_plan:
+      title: DeployPlan
+      required:
+      - activated_rollout_stages
+      - created
+      - current_rollout_stage
+      - description
+      - device_asset_versions_to_install
+      - device_assets_to_uninstall
+      - device_deploy_group
+      - id
+      - install_deploy_statuses
+      - livemode
+      - mandatory_update_configuration
+      - name
+      - object
+      - preferred_device_assets
+      - rollout_percentages
+      - status
+      - total_device_count
+      - uninstall_deploy_statuses
+      type: object
+      properties:
+        activated_rollout_stages:
+          type: array
+          description: "List of activated rollout stages and device counts. For non-progressive\
+            \ plans, `rollout_percent` defaults to `100` and device counts default\
+            \ to `0`. `0` means the count is unavailable, not that no devices checked\
+            \ for or received updates. To see device counts by stage for your next\
+            \ deployment, create a new plan with progressive rollout."
+          items:
+            $ref: '#/components/schemas/terminal_deploy_plan_deploy_plan_resource_rollout_stage_info'
+        created:
+          type: integer
+          description: Time at which the object was created. Measured in seconds since
+            the Unix epoch.
+          format: unix-time
+        current_rollout_stage:
+          $ref: '#/components/schemas/terminal_deploy_plan_deploy_plan_resource_rollout_stage_info'
+        description:
+          maxLength: 5000
+          type: string
+          description: Detailed explanation about changes brought by this deploy plan
+          nullable: true
+        device_asset_versions_to_install:
+          type: array
+          description: A list of IDs of DeviceAssetVersion objects to install.
+          items:
+            maxLength: 5000
+            type: string
+        device_assets_to_uninstall:
+          type: array
+          description: A list of IDs of DeviceAsset objects to uninstall. Any version
+            of this asset will be uninstalled.
+          items:
+            maxLength: 5000
+            type: string
+        device_deploy_group:
+          maxLength: 5000
+          type: string
+          description: The ID of DeviceDeployGroup this deploy plan points to
+        id:
+          maxLength: 5000
+          type: string
+          description: Unique identifier for the object.
+        install_deploy_statuses:
+          type: array
+          description: Aggregate installation status for each DeviceAssetVersion in
+            this deploy plan. Defaults to an empty array when stats are unavailable.
+          items:
+            $ref: '#/components/schemas/terminal_deploy_plan_deploy_plan_resource_installation_status'
+        livemode:
+          type: boolean
+          description: "If the object exists in live mode, the value is `true`. Otherwise,\
+            \ the value is `false`, including for objects in a sandbox."
+        mandatory_update_configuration:
+          $ref: '#/components/schemas/terminal_deploy_plan_deploy_plan_resource_mandatory_update_configuration_v2'
+        name:
+          maxLength: 5000
+          type: string
+          description: Brief explanation about changes brought by this deploy plan
+        object:
+          type: string
+          description: String representing the object's type. Objects of the same
+            type share the same value.
+          enum:
+          - terminal.deploy_plan
+        preferred_device_assets:
+          $ref: '#/components/schemas/terminal_preferred_device_assets_v2'
+        rollout_percentages:
+          type: array
+          description: List of stages in percentages which deploy plan should follow
+          items:
+            type: integer
+        status:
+          type: string
+          description: The current status of the deploy plan.
+          enum:
+          - active
+          - canceled
+          - completed
+          - paused
+          - submitted
+        total_device_count:
+          type: integer
+          description: Total device count affected by this deploy plan. Defaults to
+            0 when stats are unavailable.
+        uninstall_deploy_statuses:
+          type: array
+          description: Aggregate uninstallation status for each DeviceAsset in this
+            deploy plan. Defaults to an empty array when stats are unavailable.
+          items:
+            $ref: '#/components/schemas/terminal_deploy_plan_deploy_plan_resource_uninstallation_status'
+      description: A DeployPlan includes deployment instructions and to-be-deployed
+        assets for a given deploy group.
+      x-expandableFields:
+      - activated_rollout_stages
+      - current_rollout_stage
+      - install_deploy_statuses
+      - mandatory_update_configuration
+      - preferred_device_assets
+      - uninstall_deploy_statuses
+      x-resourceId: terminal.deploy_plan
+      x-stableId: terminal_deploy_plan
+      x-stripeMostCommon:
+      - activated_rollout_stages
+      - created
+      - current_rollout_stage
+      - description
+      - device_asset_versions_to_install
+      - device_assets_to_uninstall
+      - device_deploy_group
+      - id
+      - install_deploy_statuses
+      - livemode
+      - mandatory_update_configuration
+      - name
+      - object
+      - preferred_device_assets
+      - rollout_percentages
+      - status
+      - total_device_count
+      - uninstall_deploy_statuses
+      x-stripeOperations:
+      - method_name: list
+        method_on: service
+        method_type: list
+        operation: get
+        path: /v1/terminal/deploy_plans
+      - method_name: retrieve
+        method_on: service
+        method_type: retrieve
+        operation: get
+        path: "/v1/terminal/deploy_plans/{deploy_plan}"
+      - method_name: create
+        method_on: service
+        method_type: create
+        operation: post
+        path: /v1/terminal/deploy_plans
+      - method_name: activate
+        method_on: service
+        method_type: custom
+        operation: post
+        path: "/v1/terminal/deploy_plans/{deploy_plan}/activate"
+      - method_name: advance
+        method_on: service
+        method_type: custom
+        operation: post
+        path: "/v1/terminal/deploy_plans/{deploy_plan}/advance"
+      - method_name: pause
+        method_on: service
+        method_type: custom
+        operation: post
+        path: "/v1/terminal/deploy_plans/{deploy_plan}/pause"
+      x-stripeResource:
+        class_name: DeployPlan
+        has_collection_class: true
+        in_package: Terminal
+    terminal.device_asset:
+      title: DeviceAsset
+      required:
+      - created
+      - id
+      - livemode
+      - name
+      - object
+      - status
+      - type
+      type: object
+      properties:
+        android_apk:
+          $ref: '#/components/schemas/terminal_device_asset_device_asset_resource_android_apk'
+        created:
+          type: integer
+          description: Time at which the object was created. Measured in seconds since
+            the Unix epoch.
+          format: unix-time
+        id:
+          maxLength: 5000
+          type: string
+          description: Unique identifier for the object.
+        livemode:
+          type: boolean
+          description: "If the object exists in live mode, the value is `true`. Otherwise,\
+            \ the value is `false`, including for objects in a sandbox."
+        name:
+          maxLength: 5000
+          type: string
+          description: Name of this device asset
+        object:
+          type: string
+          description: String representing the object's type. Objects of the same
+            type share the same value.
+          enum:
+          - terminal.device_asset
+        status:
+          type: string
+          description: Status of this device asset
+          enum:
+          - active
+          - archived
+          x-stripeEnum:
+            kind: open
+            values:
+            - description: The device asset is active.
+              value: active
+            - description: The device asset is archived.
+              value: archived
+        type:
+          type: string
+          description: Type of this device asset
+          enum:
+          - android_apk
+          x-stripeEnum:
+            kind: open
+            values:
+            - description: The device asset is an Android APK application package.
+              value: android_apk
+      description: A DeviceAsset includes metadata to define an asset class for a
+        device.
+      x-expandableFields:
+      - android_apk
+      x-resourceId: terminal.device_asset
+      x-stableId: terminal_device_asset
+      x-stripeMostCommon:
+      - android_apk
+      - created
+      - id
+      - livemode
+      - name
+      - object
+      - status
+      - type
+      x-stripeOperations:
+      - method_name: list
+        method_on: service
+        method_type: list
+        operation: get
+        path: /v1/terminal/device_assets
+      - method_name: retrieve
+        method_on: service
+        method_type: retrieve
+        operation: get
+        path: "/v1/terminal/device_assets/{device_asset}"
+      - method_name: create
+        method_on: service
+        method_type: create
+        operation: post
+        path: /v1/terminal/device_assets
+      - method_name: archive
+        method_on: service
+        method_type: custom
+        operation: post
+        path: "/v1/terminal/device_assets/{device_asset}/archive"
+      - method_name: unarchive
+        method_on: service
+        method_type: custom
+        operation: post
+        path: "/v1/terminal/device_assets/{device_asset}/unarchive"
+      x-stripeResource:
+        class_name: DeviceAsset
+        has_collection_class: true
+        in_package: Terminal
+    terminal.device_asset_version:
+      title: DeviceAssetVersion
+      required:
+      - compatible_device_types
+      - created
+      - device_asset
+      - file
+      - id
+      - livemode
+      - object
+      - status
+      - type
+      type: object
+      properties:
+        android_apk:
+          $ref: '#/components/schemas/terminal_device_asset_version_device_asset_version_resource_android_apk'
+        compatible_device_types:
+          type: array
+          description: List of compatible device types for this object
+          items:
+            type: string
+            enum:
+            - stripe_s700
+            - stripe_s700_devkit
+            - stripe_s710
+            - stripe_s710_devkit
+            - stripe_t600
+            - stripe_t600_devkit
+            - verifone_ux700
+            - verifone_ux700_devkit
+            - verifone_v660p
+            - verifone_v660p_devkit
+            x-stripeBypassValidation: true
+        created:
+          type: integer
+          description: Time at which the object was created. Measured in seconds since
+            the Unix epoch.
+          format: unix-time
+        device_asset:
+          maxLength: 5000
+          type: string
+          description: ID of this object's DeviceAsset
+        file:
+          maxLength: 5000
+          type: string
+          description: ID of the File containing the APK used to create this DeviceAssetVersion.
+        id:
+          maxLength: 5000
+          type: string
+          description: Unique identifier for the object.
+        livemode:
+          type: boolean
+          description: "If the object exists in live mode, the value is `true`. Otherwise,\
+            \ the value is `false`, including for objects in a sandbox."
+        object:
+          type: string
+          description: String representing the object's type. Objects of the same
+            type share the same value.
+          enum:
+          - terminal.device_asset_version
+        status:
+          type: string
+          description: The status of this device asset version.
+          enum:
+          - approved
+          - archived
+          - awaiting_review
+          - rejected
+          x-stripeBypassValidation: true
+          x-stripeEnum:
+            kind: open
+            values:
+            - description: The device asset version is approved.
+              value: approved
+            - description: The device asset version is archived.
+              value: archived
+            - description: The device asset version is awaiting review.
+              value: awaiting_review
+            - description: The device asset version is rejected.
+              value: rejected
+        type:
+          type: string
+          description: The asset type of the File object used when creating this object
+          enum:
+          - android_apk
+          x-stripeEnum:
+            kind: open
+            values:
+            - description: The device asset is an Android APK application package.
+              value: android_apk
+      description: A DeviceAssetVersion defines a unique version of a DeviceAsset.
+      x-expandableFields:
+      - android_apk
+      x-resourceId: terminal.device_asset_version
+      x-stableId: terminal_device_asset_version
+      x-stripeMostCommon:
+      - android_apk
+      - compatible_device_types
+      - created
+      - device_asset
+      - file
+      - id
+      - livemode
+      - object
+      - status
+      - type
+      x-stripeOperations:
+      - method_name: list
+        method_on: service
+        method_type: list
+        operation: get
+        path: /v1/terminal/device_asset_versions
+      - method_name: retrieve
+        method_on: service
+        method_type: retrieve
+        operation: get
+        path: "/v1/terminal/device_asset_versions/{device_asset_version}"
+      - method_name: create
+        method_on: service
+        method_type: create
+        operation: post
+        path: /v1/terminal/device_asset_versions
+      - method_name: update
+        method_on: service
+        method_type: update
+        operation: post
+        path: "/v1/terminal/device_asset_versions/{device_asset_version}"
+      - method_name: archive
+        method_on: service
+        method_type: custom
+        operation: post
+        path: "/v1/terminal/device_asset_versions/{device_asset_version}/archive"
+      - method_name: unarchive
+        method_on: service
+        method_type: custom
+        operation: post
+        path: "/v1/terminal/device_asset_versions/{device_asset_version}/unarchive"
+      x-stripeResource:
+        class_name: DeviceAssetVersion
+        has_collection_class: true
+        in_package: Terminal
+    terminal.device_asset_version.app_review_approved:
+      required:
+      - object
+      type: object
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.device_asset_version'
+      description: Occurs whenever a device asset version has been reviewed and approved.
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.device_asset_version.app_review_approved
+    terminal.device_asset_version.app_review_rejected:
+      required:
+      - object
+      type: object
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.device_asset_version'
+      description: Occurs whenever a device asset version has been reviewed and rejected.
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.device_asset_version.app_review_rejected
+    terminal.device_deploy_group:
+      title: DeviceDeployGroup
+      required:
+      - compatible_device_types
+      - connected_devices_last_24_hours_count
+      - created
+      - current_device_asset_versions
+      - id
+      - is_default
+      - livemode
+      - name
+      - object
+      - preferred_device_assets
+      - total_device_count
+      type: object
+      properties:
+        compatible_device_types:
+          type: array
+          description: List of compatible device types for this deploy group
+          items:
+            type: string
+            enum:
+            - stripe_s700
+            - stripe_s700_devkit
+            - stripe_s710
+            - stripe_s710_devkit
+            - stripe_t600
+            - stripe_t600_devkit
+            - verifone_ux700
+            - verifone_ux700_devkit
+            - verifone_v660p
+            - verifone_v660p_devkit
+            x-stripeBypassValidation: true
+        connected_devices_last_24_hours_count:
+          type: integer
+          description: Number of devices served assets from this device deploy group
+            within the last 24 hours.
+        created:
+          type: integer
+          description: Time at which the object was created. Measured in seconds since
+            the Unix epoch.
+          format: unix-time
+        current_device_asset_versions:
+          type: array
+          description: A list of device asset versions currently in this device deploy
+            group
+          items:
+            anyOf:
+            - maxLength: 5000
+              type: string
+            - $ref: '#/components/schemas/terminal.device_asset_version'
+            x-expansionResources:
+              oneOf:
+              - $ref: '#/components/schemas/terminal.device_asset_version'
+        id:
+          maxLength: 5000
+          type: string
+          description: Unique identifier for the object.
+        is_default:
+          type: boolean
+          description: Whether or not this is the default device deploy group
+        livemode:
+          type: boolean
+          description: "If the object exists in live mode, the value is `true`. Otherwise,\
+            \ the value is `false`, including for objects in a sandbox."
+        name:
+          maxLength: 5000
+          type: string
+          description: Name of this device deploy group
+        object:
+          type: string
+          description: String representing the object's type. Objects of the same
+            type share the same value.
+          enum:
+          - terminal.device_deploy_group
+        preferred_device_assets:
+          $ref: '#/components/schemas/terminal_preferred_device_assets_v2'
+        total_device_count:
+          type: integer
+          description: Number of devices assigned to this device deploy group.
+      description: A device deploy group represents the deployable device assets for
+        a set of readers with the same device type at a particular location.
+      x-expandableFields:
+      - current_device_asset_versions
+      - preferred_device_assets
+      x-resourceId: terminal.device_deploy_group
+      x-stableId: terminal_device_deploy_group
+      x-stripeMostCommon:
+      - compatible_device_types
+      - connected_devices_last_24_hours_count
+      - created
+      - current_device_asset_versions
+      - id
+      - is_default
+      - livemode
+      - name
+      - object
+      - preferred_device_assets
+      - total_device_count
+      x-stripeOperations:
+      - method_name: delete
+        method_on: service
+        method_type: delete
+        operation: delete
+        path: "/v1/terminal/device_deploy_groups/{device_deploy_group}"
+      - method_name: list
+        method_on: service
+        method_type: list
+        operation: get
+        path: /v1/terminal/device_deploy_groups
+      - method_name: retrieve
+        method_on: service
+        method_type: retrieve
+        operation: get
+        path: "/v1/terminal/device_deploy_groups/{device_deploy_group}"
+      - method_name: create
+        method_on: service
+        method_type: create
+        operation: post
+        path: /v1/terminal/device_deploy_groups
+      - method_name: update
+        method_on: service
+        method_type: update
+        operation: post
+        path: "/v1/terminal/device_deploy_groups/{device_deploy_group}"
+      x-stripeResource:
+        class_name: DeviceDeployGroup
+        has_collection_class: true
+        in_package: Terminal
     terminal.location:
       title: Location
       required:
@@ -251589,6 +254017,17 @@ components:
           type: string
           description: The ID of a configuration that will be used to customize all
             readers in this location.
+        device_deploy_group_details:
+          type: object
+          additionalProperties: true
+          description: "A hash with key as device_type, value as ID of a device deploy\
+            \ group."
+        device_deploy_groups:
+          type: array
+          description: An array of device deploy groups.
+          items:
+            maxLength: 5000
+            type: string
         display_name:
           maxLength: 5000
           type: string
@@ -251728,6 +254167,8 @@ components:
       title: Reader
       required:
       - action
+      - deployment_details
+      - device_deploy_group
       - device_sw_version
       - device_type
       - id
@@ -251740,6 +254181,7 @@ components:
       - metadata
       - object
       - serial_number
+      - software
       - status
       type: object
       properties:
@@ -251748,6 +254190,21 @@ components:
           nullable: true
           anyOf:
           - $ref: '#/components/schemas/terminal_reader_reader_resource_reader_action'
+        deployment_details:
+          description: Details about the last deployment for this Reader.
+          nullable: true
+          anyOf:
+          - $ref: '#/components/schemas/terminal_reader_reader_resource_deployment_details'
+        device_deploy_group:
+          description: The DeviceDeployGroup which this reader belongs to.
+          nullable: true
+          anyOf:
+          - maxLength: 5000
+            type: string
+          - $ref: '#/components/schemas/terminal.device_deploy_group'
+          x-expansionResources:
+            oneOf:
+            - $ref: '#/components/schemas/terminal.device_deploy_group'
         device_sw_version:
           maxLength: 5000
           type: string
@@ -251842,6 +254299,11 @@ components:
           maxLength: 5000
           type: string
           description: Serial number of the reader.
+        software:
+          description: A description of software versions on this reader.
+          nullable: true
+          anyOf:
+          - $ref: '#/components/schemas/terminal_reader_reader_resource_software'
         status:
           type: string
           description: The networking status of the reader. This value is `null` for
@@ -251857,7 +254319,10 @@ components:
         Related guide: [Connecting to a reader](https://docs.stripe.com/terminal/payments/connect-reader)
       x-expandableFields:
       - action
+      - deployment_details
+      - device_deploy_group
       - location
+      - software
       x-resourceId: terminal.reader
       x-stableId: terminal_reader
       x-stripeMostCommon:
@@ -251986,6 +254451,39 @@ components:
       x-expandableFields: []
       x-stripeEvent:
         type: terminal.reader.action_updated
+    terminal.reader.deployment_deferred:
+      required:
+      - object
+      type: object
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.reader'
+      description: Occurs whenever a reader's asset deployment has deferred
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.reader.deployment_deferred
+    terminal.reader.deployment_failed:
+      required:
+      - object
+      type: object
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.reader'
+      description: Occurs whenever a reader's asset deployment has failed.
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.reader.deployment_failed
+    terminal.reader.deployment_succeeded:
+      required:
+      - object
+      type: object
+      properties:
+        object:
+          $ref: '#/components/schemas/terminal.reader'
+      description: Occurs whenever a reader's asset deployment has succeeded.
+      x-expandableFields: []
+      x-stripeEvent:
+        type: terminal.reader.deployment_succeeded
     terminal_configuration_configuration_resource_cellular_config:
       title: TerminalConfigurationConfigurationResourceCellularConfig
       required:
@@ -252304,6 +254802,283 @@ components:
       - enterprise_eap_tls
       - personal_psk
       - type
+    terminal_deploy_plan_deploy_plan_resource_deferred_mandatory_update_configuration:
+      title: DeferredMandatoryUpdateConfiguration
+      required:
+      - mandatory_at
+      type: object
+      properties:
+        mandatory_at:
+          type: integer
+          description: A timestamp (measured in seconds since the Unix epoch) representing
+            when the updates should be enforced.
+          format: unix-time
+      description: Configuration for updates that become mandatory at a specified
+        future time.
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - mandatory_at
+    terminal_deploy_plan_deploy_plan_resource_installation_status:
+      title: InstallationStatus
+      required:
+      - device_asset_version
+      - progress
+      type: object
+      properties:
+        device_asset_version:
+          maxLength: 5000
+          type: string
+          description: Device asset version id this status associated to
+        progress:
+          $ref: '#/components/schemas/terminal_deploy_plan_deploy_plan_resource_progress'
+      description: Installation status for an asset version in the deploy plan.
+      x-expandableFields:
+      - progress
+      x-stripeMostCommon:
+      - device_asset_version
+      - progress
+    terminal_deploy_plan_deploy_plan_resource_mandatory_update_configuration_v2:
+      title: MandatoryUpdateConfigurationV2
+      required:
+      - type
+      type: object
+      properties:
+        deferred:
+          $ref: '#/components/schemas/terminal_deploy_plan_deploy_plan_resource_deferred_mandatory_update_configuration'
+        immediate:
+          type: object
+          additionalProperties: true
+          description: Configuration for updates that become mandatory immediately.
+        never:
+          type: object
+          additionalProperties: true
+          description: Configuration for updates that never become mandatory.
+        type:
+          type: string
+          description: The type of mandatory update configuration.
+          enum:
+          - deferred
+          - immediate
+          - never
+          x-stripeEnum:
+            kind: open
+            values:
+            - description: Enforce the updates at the timestamp specified by `deferred.mandatory_at`.
+                Devices may postpone the updates until then.
+              value: deferred
+            - description: Enforce the updates immediately. Devices install the updates
+                the next time they are able to apply them.
+              value: immediate
+            - description: Never enforce the updates. Devices may postpone installing
+                the updates indefinitely.
+              value: never
+      description: Mandatory update configuration for a deploy plan.
+      x-expandableFields:
+      - deferred
+      x-stripeMostCommon:
+      - deferred
+      - immediate
+      - never
+      - type
+    terminal_deploy_plan_deploy_plan_resource_progress:
+      title: Progress
+      required:
+      - applied
+      - error
+      - pending
+      - served
+      type: object
+      properties:
+        applied:
+          type: integer
+          description: The number of devices on which the asset version was successfully
+            installed.
+        error:
+          type: integer
+          description: The number of devices on which the asset version failed to
+            install.
+        pending:
+          type: integer
+          description: The number of devices that have not yet checked the Terminal
+            backend for updates.
+        served:
+          type: integer
+          description: The number of devices to which the asset version has been served.
+      description: ""
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - applied
+      - error
+      - pending
+      - served
+    terminal_deploy_plan_deploy_plan_resource_rollout_stage_info:
+      title: RolloutStageInfo
+      required:
+      - connected_device_count
+      - cumulative_served_device_count
+      - rollout_percent
+      - served_device_count
+      - started_at
+      type: object
+      properties:
+        completed_at:
+          type: integer
+          description: Time at which the rollout stage completed. Measured in seconds
+            since the Unix epoch.
+          format: unix-time
+        connected_device_count:
+          type: integer
+          description: Total number of devices in deploy group checking for updates
+            since this stage was activated
+        cumulative_served_device_count:
+          type: integer
+          description: Total number of devices served for this deploy plan
+        rollout_percent:
+          type: integer
+          description: Percent value of stage from rollout plan
+        served_device_count:
+          type: integer
+          description: Total number of devices in deploy group served updates from
+            this deploy plan since the stage was activated
+        started_at:
+          type: integer
+          description: Time at which the rollout stage started. Measured in seconds
+            since the Unix epoch.
+          format: unix-time
+      description: Rollout state info
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - completed_at
+      - connected_device_count
+      - cumulative_served_device_count
+      - rollout_percent
+      - served_device_count
+      - started_at
+    terminal_deploy_plan_deploy_plan_resource_uninstallation_status:
+      title: UninstallationStatus
+      required:
+      - device_asset
+      - progress
+      type: object
+      properties:
+        device_asset:
+          maxLength: 5000
+          type: string
+          description: Device asset id this status associated to
+        progress:
+          $ref: '#/components/schemas/terminal_deploy_plan_deploy_plan_resource_uninstallation_status_progress'
+      description: Uninstallation status for an asset in the deploy plan.
+      x-expandableFields:
+      - progress
+      x-stripeMostCommon:
+      - device_asset
+      - progress
+    terminal_deploy_plan_deploy_plan_resource_uninstallation_status_progress:
+      title: UninstallationStatusProgress
+      required:
+      - applied
+      - error
+      - pending
+      - served
+      type: object
+      properties:
+        applied:
+          type: integer
+          description: The number of devices on which the asset was successfully uninstalled.
+        error:
+          type: integer
+          description: The number of devices on which the asset failed to uninstall.
+        pending:
+          type: integer
+          description: The number of devices that have not yet checked the Terminal
+            backend for the asset uninstallation request.
+        served:
+          type: integer
+          description: The number of devices to which the asset uninstallation request
+            has been served.
+      description: ""
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - applied
+      - error
+      - pending
+      - served
+    terminal_device_asset_device_asset_resource_android_apk:
+      title: TerminalDeviceAssetDeviceAssetResourceAndroidApk
+      required:
+      - package_name
+      type: object
+      properties:
+        package_name:
+          maxLength: 5000
+          type: string
+          description: Package name of this Android APK
+      description: ""
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - package_name
+    terminal_device_asset_version_device_asset_version_resource_android_apk:
+      title: TerminalDeviceAssetVersionDeviceAssetVersionResourceAndroidApk
+      required:
+      - app_review
+      - version_code
+      - version_name
+      type: object
+      properties:
+        app_review:
+          $ref: '#/components/schemas/terminal_device_asset_version_device_asset_version_resource_app_review'
+        version_code:
+          type: integer
+          description: "Positive integer used to determine whether one version is\
+            \ more recent than another, with higher numbers indicating more recent\
+            \ versions"
+          nullable: true
+        version_name:
+          maxLength: 5000
+          type: string
+          description: String version number shown to users
+          nullable: true
+      description: ""
+      x-expandableFields:
+      - app_review
+      x-stripeMostCommon:
+      - app_review
+      - version_code
+      - version_name
+    terminal_device_asset_version_device_asset_version_resource_app_review:
+      title: TerminalDeviceAssetVersionDeviceAssetVersionResourceAppReview
+      required:
+      - p2pe_compliance_status
+      type: object
+      properties:
+        instructions:
+          maxLength: 5000
+          type: string
+          description: Optional instructions and test credentials for the app reviewer
+            to complete review
+        p2pe_compliance_status:
+          type: string
+          description: Current P2PE compliance status.
+          enum:
+          - compliant
+          - non_compliant
+          - unverified
+          x-stripeEnum:
+            kind: open
+            values:
+            - description: The DeviceAssetVersion has been manually reviewed and approved
+                to be P2PE compliant.
+              value: compliant
+            - description: The DeviceAssetVersion has been manually reviewed and rejected.
+              value: non_compliant
+            - description: The DeviceAssetVersion has not been manually reviewed for
+                compliance
+              value: unverified
+      description: ""
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - instructions
+      - p2pe_compliance_status
     terminal_onboarding_link_apple_terms_and_conditions:
       title: "Onboarding Link Options, Apple Terms and Condition"
       required:
@@ -252343,6 +255118,35 @@ components:
       - apple_terms_and_conditions
       x-stripeMostCommon:
       - apple_terms_and_conditions
+    terminal_preferred_device_assets_v2:
+      title: PreferredDeviceAsset
+      required:
+      - android_apk
+      type: object
+      properties:
+        android_apk:
+          $ref: '#/components/schemas/terminal_preferred_device_assets_v2_resource_android_apk'
+      description: Preferred device assets to use for the deployment
+      x-expandableFields:
+      - android_apk
+      x-stripeMostCommon:
+      - android_apk
+    terminal_preferred_device_assets_v2_resource_android_apk:
+      title: AndroidApk
+      required:
+      - default_launch_app
+      type: object
+      properties:
+        default_launch_app:
+          maxLength: 5000
+          type: string
+          description: ID of the DeviceAsset for the app that launches automatically
+            when the device starts
+          nullable: true
+      description: Preferred Android APK device assets
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - default_launch_app
     terminal_reader_reader_resource_cart:
       title: CartItem
       required:
@@ -252555,6 +255359,35 @@ components:
       - skip_button
       - submit_button
       - title
+    terminal_reader_reader_resource_deployment_details:
+      title: DeploymentDetailsResource
+      required:
+      - completion_status
+      - latest_deploy_plan
+      type: object
+      properties:
+        completion_status:
+          type: string
+          description: The result of the update
+          enum:
+          - deferred_battery_insufficient
+          - deferred_user
+          - failed_download
+          - failed_install
+          - failed_unknown
+          - pending
+          - served
+          - success
+        latest_deploy_plan:
+          maxLength: 5000
+          type: string
+          description: The DeployPlan this reader most recently checked for updates
+            against
+      description: Details about the last deployment for this Reader
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - completion_status
+      - latest_deploy_plan
     terminal_reader_reader_resource_email:
       title: Email
       required:
@@ -253083,6 +255916,33 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
       - value
+    terminal_reader_reader_resource_software:
+      title: SoftwareResource
+      required:
+      - version
+      type: object
+      properties:
+        device_asset_versions:
+          type: array
+          description: list of installed android apks on this reader
+          items:
+            anyOf:
+            - maxLength: 5000
+              type: string
+            - $ref: '#/components/schemas/terminal.device_asset_version'
+            x-expansionResources:
+              oneOf:
+              - $ref: '#/components/schemas/terminal.device_asset_version'
+        version:
+          maxLength: 5000
+          type: string
+          description: A description of software versions on this reader
+      description: Represents an upstream software bundle installed on this reader
+      x-expandableFields:
+      - device_asset_versions
+      x-stripeMostCommon:
+      - device_asset_versions
+      - version
     terminal_reader_reader_resource_text:
       title: Text
       required:
@@ -275925,6 +278785,7 @@ components:
       - id
       - livemode
       - object
+      - related_object
       - type
       type: object
       properties:
@@ -275987,6 +278848,27 @@ components:
                 - description: The event was published as the result of an API request.
                   value: request
           description: Reason for the event.
+        related_object:
+          required:
+          - id
+          - type
+          - url
+          type: object
+          properties:
+            id:
+              type: string
+              description: Unique identifier for the object relevant to the event.
+              nullable: true
+            type:
+              type: string
+              description: Object tag of the resource relevant to the event.
+              enum:
+              - discount
+            url:
+              type: string
+              description: URL to retrieve the resource.
+          description: Object containing the reference to API resource relevant to
+            the event.
         snapshot_event:
           type: string
           description: "For thin events with a corresponding snapshot event, this\
@@ -276005,7 +278887,10 @@ components:
         data: {}
         livemode: true
         reason: null
-        related_object: null
+        related_object:
+          id: null
+          type: discount
+          url: /v1/customers/cus_xxx/discount
         changes: null
       x-stableId: v1.customer.discount.source_changed
       x-stripeDocsSamples:
@@ -276016,7 +278901,10 @@ components:
           type: v1.customer.discount.source_changed
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: null
+            type: discount
+            url: /v1/customers/cus_xxx/discount
         response:
           created: 2026-01-01T00:00:00.000Z
           id: evt_xxx
@@ -276025,7 +278913,10 @@ components:
           data: {}
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: null
+            type: discount
+            url: /v1/customers/cus_xxx/discount
           changes: null
       x-stripeEvent:
         kind: thin
@@ -282283,6 +285174,7 @@ components:
       - id
       - livemode
       - object
+      - related_object
       - type
       type: object
       properties:
@@ -282345,6 +285237,26 @@ components:
                 - description: The event was published as the result of an API request.
                   value: request
           description: Reason for the event.
+        related_object:
+          required:
+          - id
+          - type
+          - url
+          type: object
+          properties:
+            id:
+              type: string
+              description: Unique identifier for the object relevant to the event.
+            type:
+              type: string
+              description: Object tag of the resource relevant to the event.
+              enum:
+              - customer
+            url:
+              type: string
+              description: URL to retrieve the resource.
+          description: Object containing the reference to API resource relevant to
+            the event.
         snapshot_event:
           type: string
           description: "For thin events with a corresponding snapshot event, this\
@@ -282364,7 +285276,10 @@ components:
         data: {}
         livemode: true
         reason: null
-        related_object: null
+        related_object:
+          id: cus_xxx
+          type: customer
+          url: /v1/customers/cus_xxx
         changes: null
       x-stableId: v1.entitlements.active_entitlement_summary.entitlement_added
       x-stripeDocsSamples:
@@ -282375,7 +285290,10 @@ components:
           type: v1.entitlements.active_entitlement_summary.entitlement_added
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: cus_xxx
+            type: customer
+            url: /v1/customers/cus_xxx
         response:
           created: 2026-01-01T00:00:00.000Z
           id: evt_xxx
@@ -282384,7 +285302,10 @@ components:
           data: {}
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: cus_xxx
+            type: customer
+            url: /v1/customers/cus_xxx
           changes: null
       x-stripeEvent:
         kind: thin
@@ -282397,6 +285318,7 @@ components:
       - id
       - livemode
       - object
+      - related_object
       - type
       type: object
       properties:
@@ -282459,6 +285381,26 @@ components:
                 - description: The event was published as the result of an API request.
                   value: request
           description: Reason for the event.
+        related_object:
+          required:
+          - id
+          - type
+          - url
+          type: object
+          properties:
+            id:
+              type: string
+              description: Unique identifier for the object relevant to the event.
+            type:
+              type: string
+              description: Object tag of the resource relevant to the event.
+              enum:
+              - customer
+            url:
+              type: string
+              description: URL to retrieve the resource.
+          description: Object containing the reference to API resource relevant to
+            the event.
         snapshot_event:
           type: string
           description: "For thin events with a corresponding snapshot event, this\
@@ -282478,7 +285420,10 @@ components:
         data: {}
         livemode: true
         reason: null
-        related_object: null
+        related_object:
+          id: cus_xxx
+          type: customer
+          url: /v1/customers/cus_xxx
         changes: null
       x-stableId: v1.entitlements.active_entitlement_summary.entitlement_removed
       x-stripeDocsSamples:
@@ -282489,7 +285434,10 @@ components:
           type: v1.entitlements.active_entitlement_summary.entitlement_removed
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: cus_xxx
+            type: customer
+            url: /v1/customers/cus_xxx
         response:
           created: 2026-01-01T00:00:00.000Z
           id: evt_xxx
@@ -282498,7 +285446,10 @@ components:
           data: {}
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: cus_xxx
+            type: customer
+            url: /v1/customers/cus_xxx
           changes: null
       x-stripeEvent:
         kind: thin
@@ -319500,6 +322451,7 @@ components:
       - id
       - livemode
       - object
+      - related_object
       - type
       type: object
       properties:
@@ -319562,6 +322514,27 @@ components:
                 - description: The event was published as the result of an API request.
                   value: request
           description: Reason for the event.
+        related_object:
+          required:
+          - id
+          - type
+          - url
+          type: object
+          properties:
+            id:
+              type: string
+              description: Unique identifier for the object relevant to the event.
+              nullable: true
+            type:
+              type: string
+              description: Object tag of the resource relevant to the event.
+              enum:
+              - tax.settings
+            url:
+              type: string
+              description: URL to retrieve the resource.
+          description: Object containing the reference to API resource relevant to
+            the event.
         snapshot_event:
           type: string
           description: "For thin events with a corresponding snapshot event, this\
@@ -319580,7 +322553,10 @@ components:
         data: {}
         livemode: true
         reason: null
-        related_object: null
+        related_object:
+          id: null
+          type: tax.settings
+          url: /v1/tax/settings
         changes: null
       x-stableId: v1.tax.settings.active
       x-stripeDocsSamples:
@@ -319591,7 +322567,10 @@ components:
           type: v1.tax.settings.active
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: null
+            type: tax.settings
+            url: /v1/tax/settings
         response:
           created: 2026-01-01T00:00:00.000Z
           id: evt_xxx
@@ -319600,7 +322579,10 @@ components:
           data: {}
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: null
+            type: tax.settings
+            url: /v1/tax/settings
           changes: null
       x-stripeEvent:
         kind: thin
@@ -319613,6 +322595,7 @@ components:
       - id
       - livemode
       - object
+      - related_object
       - type
       type: object
       properties:
@@ -319675,6 +322658,27 @@ components:
                 - description: The event was published as the result of an API request.
                   value: request
           description: Reason for the event.
+        related_object:
+          required:
+          - id
+          - type
+          - url
+          type: object
+          properties:
+            id:
+              type: string
+              description: Unique identifier for the object relevant to the event.
+              nullable: true
+            type:
+              type: string
+              description: Object tag of the resource relevant to the event.
+              enum:
+              - tax.settings
+            url:
+              type: string
+              description: URL to retrieve the resource.
+          description: Object containing the reference to API resource relevant to
+            the event.
         snapshot_event:
           type: string
           description: "For thin events with a corresponding snapshot event, this\
@@ -319693,7 +322697,10 @@ components:
         data: {}
         livemode: true
         reason: null
-        related_object: null
+        related_object:
+          id: null
+          type: tax.settings
+          url: /v1/tax/settings
         changes: null
       x-stableId: v1.tax.settings.pending
       x-stripeDocsSamples:
@@ -319704,7 +322711,10 @@ components:
           type: v1.tax.settings.pending
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: null
+            type: tax.settings
+            url: /v1/tax/settings
         response:
           created: 2026-01-01T00:00:00.000Z
           id: evt_xxx
@@ -319713,7 +322723,10 @@ components:
           data: {}
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: null
+            type: tax.settings
+            url: /v1/tax/settings
           changes: null
       x-stripeEvent:
         kind: thin
@@ -323312,6 +326325,7 @@ components:
       - id
       - livemode
       - object
+      - related_object
       - type
       type: object
       properties:
@@ -323374,6 +326388,26 @@ components:
                 - description: The event was published as the result of an API request.
                   value: request
           description: Reason for the event.
+        related_object:
+          required:
+          - id
+          - type
+          - url
+          type: object
+          properties:
+            id:
+              type: string
+              description: Unique identifier for the object relevant to the event.
+            type:
+              type: string
+              description: Object tag of the resource relevant to the event.
+              enum:
+              - treasury.received_debit
+            url:
+              type: string
+              description: URL to retrieve the resource.
+          description: Object containing the reference to API resource relevant to
+            the event.
         snapshot_event:
           type: string
           description: "For thin events with a corresponding snapshot event, this\
@@ -323392,7 +326426,10 @@ components:
         data: {}
         livemode: true
         reason: null
-        related_object: null
+        related_object:
+          id: rd_xxx
+          type: treasury.received_debit
+          url: /v1/treasury/received_debits/rd_xxx
         changes: null
       x-stableId: v1.treasury.received_debit.failed
       x-stripeDocsSamples:
@@ -323403,7 +326440,10 @@ components:
           type: v1.treasury.received_debit.failed
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: rd_xxx
+            type: treasury.received_debit
+            url: /v1/treasury/received_debits/rd_xxx
         response:
           created: 2026-01-01T00:00:00.000Z
           id: evt_xxx
@@ -323412,7 +326452,10 @@ components:
           data: {}
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: rd_xxx
+            type: treasury.received_debit
+            url: /v1/treasury/received_debits/rd_xxx
           changes: null
       x-stripeEvent:
         kind: thin
@@ -323425,6 +326468,7 @@ components:
       - id
       - livemode
       - object
+      - related_object
       - type
       type: object
       properties:
@@ -323487,6 +326531,26 @@ components:
                 - description: The event was published as the result of an API request.
                   value: request
           description: Reason for the event.
+        related_object:
+          required:
+          - id
+          - type
+          - url
+          type: object
+          properties:
+            id:
+              type: string
+              description: Unique identifier for the object relevant to the event.
+            type:
+              type: string
+              description: Object tag of the resource relevant to the event.
+              enum:
+              - treasury.received_debit
+            url:
+              type: string
+              description: URL to retrieve the resource.
+          description: Object containing the reference to API resource relevant to
+            the event.
         snapshot_event:
           type: string
           description: "For thin events with a corresponding snapshot event, this\
@@ -323505,7 +326569,10 @@ components:
         data: {}
         livemode: true
         reason: null
-        related_object: null
+        related_object:
+          id: rd_xxx
+          type: treasury.received_debit
+          url: /v1/treasury/received_debits/rd_xxx
         changes: null
       x-stableId: v1.treasury.received_debit.succeeded
       x-stripeDocsSamples:
@@ -323516,7 +326583,10 @@ components:
           type: v1.treasury.received_debit.succeeded
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: rd_xxx
+            type: treasury.received_debit
+            url: /v1/treasury/received_debits/rd_xxx
         response:
           created: 2026-01-01T00:00:00.000Z
           id: evt_xxx
@@ -323525,7 +326595,10 @@ components:
           data: {}
           livemode: true
           reason: null
-          related_object: null
+          related_object:
+            id: rd_xxx
+            type: treasury.received_debit
+            url: /v1/treasury/received_debits/rd_xxx
           changes: null
       x-stripeEvent:
         kind: thin
@@ -334872,6 +337945,20 @@ components:
               - requirements_collector
               type: object
               properties:
+                application_controller:
+                  type: string
+                  description: "The application that controls this account, relative\
+                    \ to the caller. Null when no application controls the account."
+                  enum:
+                  - other
+                  - self
+                  x-stripeEnum:
+                    kind: closed
+                    values:
+                    - description: Another application controls this account.
+                      value: other
+                    - description: The calling application controls this account.
+                      value: self
                 fees_collector:
                   type: string
                   description: "Controls who pays Stripe fees for direct charges and\
@@ -357570,6 +360657,33 @@ components:
       x-stripeError:
         code: platform_registration_required
         httpStatusCode: 400
+    v2.error.platform_rejected_cannot_unreject:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - platform_rejected_cannot_unreject
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: The Account cannot be unrejected because the platform that controls
+        it is rejected.
+      x-stripeError:
+        code: platform_rejected_cannot_unreject
+        httpStatusCode: 400
     v2.error.postal_code_required_for_jp_address:
       required:
       - error
@@ -361825,6 +364939,13 @@ components:
           type: boolean
           description: Has the value `true` if the object exists in live mode or the
             value `false` if the object exists in test mode.
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+          description: Set of key-value pairs that you can attach to an object. This
+            can be useful for storing additional information about the object in a
+            structured format.
         object:
           type: string
           description: String representing the object's type. Objects of the same
