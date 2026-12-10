@@ -11435,7 +11435,7 @@ components:
           maxLength: 5000
           type: string
         value:
-          description: A positive integer representing the amount.
+          description: A non-negative integer representing the amount.
           type: integer
       required:
         - currency
@@ -21506,9 +21506,9 @@ components:
           type: boolean
         instant_payouts:
           description: >-
-            Whether to allow creation of instant payouts. The default value is
-            `enabled` when Stripe is responsible for negative account balances,
-            and `use_dashboard_rules` otherwise.
+            Whether to allow creation of instant payouts. Defaults to `true`
+            when `controller.losses.payments` is set to `stripe` for the
+            account, otherwise `false`.
           type: boolean
       required:
         - disable_stripe_user_authentication
@@ -21903,9 +21903,9 @@ components:
           type: boolean
         instant_payouts:
           description: >-
-            Whether to allow creation of instant payouts. The default value is
-            `enabled` when Stripe is responsible for negative account balances,
-            and `use_dashboard_rules` otherwise.
+            Whether to allow creation of instant payouts. Defaults to `true`
+            when `controller.losses.payments` is set to `stripe` for the
+            account, otherwise `false`.
           type: boolean
         standard_payouts:
           description: >-
@@ -32385,8 +32385,8 @@ components:
       properties:
         active:
           description: >-
-            Inactive features cannot be attached to new products and will not be
-            returned from the features list endpoint.
+            Inactive features cannot be attached to new products. The features
+            list endpoint returns them unless you set `archived` to `false`.
           type: boolean
         id:
           description: Unique identifier for the object.
@@ -43624,6 +43624,20 @@ components:
         - custom_plain_text_cel
         - key
         - type
+    invoice_rendering_template_custom_line_item_column:
+      description: ''
+      properties:
+        cel_expression:
+          description: The merchant's CEL expression for this column.
+          maxLength: 5000
+          type: string
+      required:
+        - cel_expression
+      title: InvoiceRenderingTemplateCustomLineItemColumn
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - cel_expression
     invoice_rendering_template_custom_plain_text:
       description: ''
       properties:
@@ -43668,19 +43682,110 @@ components:
         - blocks
       x-stripeMostCommon:
         - blocks
+    invoice_rendering_template_line_item_column:
+      description: ''
+      properties:
+        custom_plain_text_cel:
+          $ref: >-
+            #/components/schemas/invoice_rendering_template_custom_line_item_column
+        key:
+          description: The stable key of this column within the template.
+          maxLength: 5000
+          type: string
+        label:
+          description: >-
+            The merchant's column heading. Null uses the standard heading in the
+            invoice's language.
+          maxLength: 5000
+          nullable: true
+          type: string
+        type:
+          description: The type of column.
+          enum:
+            - amount
+            - custom_plain_text_cel
+            - description
+            - quantity
+            - tax
+            - unit_price
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - value: amount
+              - value: custom_plain_text_cel
+              - value: description
+              - value: quantity
+              - value: tax
+              - value: unit_price
+        visibility:
+          description: >-
+            The column visibility mode. Tax defaults to auto, following invoice
+            tax-display rules. Merchants can override it with visible or hidden;
+            other columns use visible or hidden.
+          enum:
+            - auto
+            - hidden
+            - visible
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - value: auto
+              - value: hidden
+              - value: visible
+      required:
+        - key
+        - label
+        - type
+        - visibility
+      title: Invoice line item column
+      type: object
+      x-expandableFields:
+        - custom_plain_text_cel
+      x-stripeMostCommon:
+        - custom_plain_text_cel
+        - key
+        - label
+        - type
+        - visibility
+    invoice_rendering_template_line_items:
+      description: ''
+      properties:
+        columns:
+          description: The ordered line item columns. Null uses the default columns.
+          items:
+            $ref: '#/components/schemas/invoice_rendering_template_line_item_column'
+          nullable: true
+          type: array
+      required:
+        - columns
+      title: Invoice line item setting
+      type: object
+      x-expandableFields:
+        - columns
+      x-stripeMostCommon:
+        - columns
     invoice_rendering_template_rendering_settings:
       description: ''
       properties:
         invoice_pdf:
           $ref: '#/components/schemas/invoice_rendering_template_invoice_pdf'
+        line_items:
+          anyOf:
+            - $ref: '#/components/schemas/invoice_rendering_template_line_items'
+          description: Rendering settings for invoice line items.
+          nullable: true
       required:
         - invoice_pdf
       title: InvoiceRenderingTemplateRenderingSettings
       type: object
       x-expandableFields:
         - invoice_pdf
+        - line_items
       x-stripeMostCommon:
         - invoice_pdf
+        - line_items
     invoice_setting_checkout_rendering_options:
       description: ''
       properties:
@@ -43887,7 +43992,8 @@ components:
           description: >-
             Number of days within which a customer must pay invoices generated
             by this subscription schedule. This value will be `null` for
-            subscription schedules where `billing=charge_automatically`.
+            subscription schedules where
+            `collection_method=charge_automatically`.
           nullable: true
           type: integer
         description:
@@ -43959,7 +44065,8 @@ components:
           description: >-
             Number of days within which a customer must pay invoices generated
             by this subscription schedule. This value will be `null` for
-            subscription schedules where `billing=charge_automatically`.
+            subscription schedules where
+            `collection_method=charge_automatically`.
           nullable: true
           type: integer
         description:
@@ -59214,6 +59321,8 @@ components:
           $ref: '#/components/schemas/mandate_upi'
         us_bank_account:
           $ref: '#/components/schemas/mandate_us_bank_account'
+        vipps:
+          $ref: '#/components/schemas/mandate_vipps'
       required:
         - type
       title: mandate_payment_method_details
@@ -59246,6 +59355,7 @@ components:
         - twint
         - upi
         - us_bank_account
+        - vipps
       x-stripeMostCommon:
         - acss_debit
         - aeon_pay
@@ -59275,6 +59385,7 @@ components:
         - type
         - upi
         - us_bank_account
+        - vipps
     mandate_paypal:
       description: ''
       properties:
@@ -59611,6 +59722,25 @@ components:
       x-stripeResource:
         class_name: UsBankAccount
         in_package: ''
+    mandate_vipps:
+      description: ''
+      properties:
+        management_url:
+          description: HTTPS URL where the customer can manage the agreement.
+          maxLength: 5000
+          type: string
+        product_name:
+          description: Product name displayed when the customer approved the agreement.
+          maxLength: 5000
+          type: string
+      required:
+        - product_name
+      title: mandate_vipps
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - management_url
+        - product_name
     margin:
       description: >-
         A (partner) margin represents a specific discount distributed in partner
@@ -69562,6 +69692,9 @@ components:
           enum:
             - manual
           type: string
+        mandate_options:
+          $ref: >-
+            #/components/schemas/payment_intent_payment_method_options_vipps_mandate_options
         payment_details:
           $ref: >-
             #/components/schemas/payment_intent_payment_method_options_vipps_payment_details
@@ -69600,17 +69733,38 @@ components:
             [SCA](/strong-customer-authentication).
           enum:
             - none
+            - off_session
           type: string
-          x-stripeBypassValidation: true
       title: payment_intent_payment_method_options_vipps
       type: object
       x-expandableFields:
+        - mandate_options
         - payment_details
       x-stripeMostCommon:
         - capture_method
+        - mandate_options
         - payment_details
         - request_multicapture
         - setup_future_usage
+    payment_intent_payment_method_options_vipps_mandate_options:
+      description: ''
+      properties:
+        management_url:
+          description: >-
+            HTTPS URL where the customer can manage the agreement. Required for
+            Norwegian merchants.
+          maxLength: 5000
+          type: string
+        product_name:
+          description: Product name displayed when the customer approves the agreement.
+          maxLength: 5000
+          type: string
+      title: payment_intent_payment_method_options_vipps_mandate_options
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - management_url
+        - product_name
     payment_intent_payment_method_options_vipps_payment_details:
       description: ''
       properties:
@@ -92937,7 +93091,9 @@ components:
       description: ''
       properties:
         enabled:
-          description: If true, the quantity can be adjusted to any non-negative integer.
+          description: >-
+            If true, the quantity can be adjusted to any integer between
+            `minimum` and `maximum`.
           type: boolean
         maximum:
           description: The maximum quantity that can be set for the product.
@@ -100953,8 +101109,8 @@ components:
           type: string
         network:
           description: >-
-            The rails the ReceivedCredit was sent over. A FinancialAccount can
-            only send funds over `stripe`.
+            The rails used to move the funds. A FinancialAccount can only move
+            funds over `stripe`.
           enum:
             - stripe
           type: string
@@ -101070,7 +101226,7 @@ components:
         associated with these objects will be redacted as well.
       properties:
         charges:
-          description: Charge object identifiers usually starting with `ch_`
+          description: Charge object identifiers usually starting with `ch_` or `py_`
           items:
             maxLength: 5000
             type: string
@@ -102837,7 +102993,10 @@ components:
           x-stripeEnum:
             kind: closed
             values:
-              - description: The ReservePlan is active and reserving funds.
+              - description: >-
+                  The plan can reserve funds from eligible charges. It stays
+                  active even when collection pauses at or above its
+                  `collection_threshold`.
                 value: active
               - description: >-
                   The ReservePlan has been manually disabled and is no longer
@@ -104482,6 +104641,8 @@ components:
         us_bank_account:
           $ref: >-
             #/components/schemas/setup_attempt_payment_method_details_us_bank_account
+        vipps:
+          $ref: '#/components/schemas/setup_attempt_payment_method_details_vipps'
       required:
         - type
       title: SetupAttemptPaymentMethodDetails
@@ -104525,6 +104686,7 @@ components:
         - twint
         - upi
         - us_bank_account
+        - vipps
       x-stripeMostCommon:
         - acss_debit
         - aeon_pay
@@ -104565,6 +104727,7 @@ components:
         - type
         - upi
         - us_bank_account
+        - vipps
     setup_attempt_payment_method_details_acss_debit:
       description: ''
       properties: {}
@@ -105352,6 +105515,12 @@ components:
       x-stripeResource:
         class_name: UsBankAccount
         in_package: ''
+    setup_attempt_payment_method_details_vipps:
+      description: ''
+      properties: {}
+      title: setup_attempt_payment_method_details_vipps
+      type: object
+      x-expandableFields: []
     setup_intent:
       description: >-
         A SetupIntent guides you through the process of setting up and saving a
@@ -106261,6 +106430,8 @@ components:
         us_bank_account:
           $ref: >-
             #/components/schemas/setup_intent_payment_method_options_us_bank_account
+        vipps:
+          $ref: '#/components/schemas/setup_intent_payment_method_options_vipps'
       title: SetupIntentPaymentMethodOptions
       type: object
       x-expandableFields:
@@ -106280,6 +106451,7 @@ components:
         - stripe_balance
         - upi
         - us_bank_account
+        - vipps
       x-stripeMostCommon:
         - acss_debit
         - amazon_pay
@@ -106297,6 +106469,7 @@ components:
         - stripe_balance
         - upi
         - us_bank_account
+        - vipps
     setup_intent_payment_method_options_acss_debit:
       description: ''
       properties:
@@ -106967,6 +107140,42 @@ components:
         - financial_connections
         - mandate_options
         - verification_method
+    setup_intent_payment_method_options_vipps:
+      description: ''
+      properties:
+        mandate_options:
+          $ref: >-
+            #/components/schemas/setup_intent_payment_method_options_vipps_mandate_options
+      title: setup_intent_payment_method_options_vipps
+      type: object
+      x-expandableFields:
+        - mandate_options
+      x-stripeMostCommon:
+        - mandate_options
+    setup_intent_payment_method_options_vipps_mandate_options:
+      description: ''
+      properties:
+        currency:
+          description: Three-letter ISO currency code for the agreement, in lowercase.
+          format: currency
+          type: string
+        management_url:
+          description: >-
+            HTTPS URL where the customer can manage the agreement. Required for
+            Norwegian merchants.
+          maxLength: 5000
+          type: string
+        product_name:
+          description: Product name displayed when the customer approves the agreement.
+          maxLength: 5000
+          type: string
+      title: setup_intent_payment_method_options_vipps_mandate_options
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - currency
+        - management_url
+        - product_name
     setup_intent_type_specific_payment_method_options_client:
       description: ''
       properties:
@@ -107140,11 +107349,19 @@ components:
     shared_payment.issued_token:
       description: >-
         A SharedPaymentIssuedToken is a limited-use reference to a PaymentMethod
-        that can be created with a secret key. When shared with another Stripe
-        account (Seller), it enables that account to either process a payment on
-        Stripe against a PaymentMethod that your Stripe account owns, or to
-        forward a usable credential created against the originalPaymentMethod to
-        then process the payment off-Stripe.
+        that you create on your server. Sharing it with another Stripe account
+        (the seller) lets that account process a payment on Stripe with your
+        account's PaymentMethod, or forward a usable credential to process the
+        payment off-Stripe.
+
+
+        {% if $features.spt_issuer_scoped_creation_lifecycle %}
+
+        With Vault for agents you can also create a token that you resolve
+        yourself. To do this, omit `seller_details` or supply your account's own
+        network business profile.
+
+        {% /if %}
       properties:
         created:
           description: >-
@@ -129682,7 +129899,8 @@ components:
         issuing_transaction:
           description: >-
             Set if the ReceivedDebit is also viewable as an [Issuing
-            Dispute](https://docs.stripe.com/api#issuing_disputes) object.
+            Transaction](https://docs.stripe.com/api#issuing_transactions)
+            object.
           maxLength: 5000
           nullable: true
           type: string
@@ -129779,8 +129997,8 @@ components:
       properties:
         completed_at:
           description: >-
-            Timestamp describing when the DebitReversal changed status to
-            `completed`.
+            Timestamp describing when the DebitReversal reached its final
+            status.
           format: unix-time
           nullable: true
           type: integer
@@ -131056,7 +131274,7 @@ paths:
                     balance_report:
                       description: >-
                         Configuration for the [balance
-                        report](/connect/supported-embedded-components/financial-reports#balance-report)
+                        report](/connect/supported-embedded-components/balance-report/)
                         embedded component.
                       properties:
                         enabled:
@@ -131966,7 +132184,7 @@ paths:
                     payment_disputes:
                       description: >-
                         Configuration for the [payment
-                        disputes](/connect/supported-embedded-components/payment-disputes/)
+                        disputes](/connect/supported-embedded-components/disputes-for-a-payment/)
                         embedded component.
                       properties:
                         enabled:
@@ -132130,7 +132348,7 @@ paths:
                     payout_reconciliation_report:
                       description: >-
                         Configuration for the [payout reconciliation
-                        report](/connect/supported-embedded-components/financial-reports#payout-reconciliation-report)
+                        report](/connect/supported-embedded-components/payout-reconciliation-report/)
                         embedded component.
                       properties:
                         enabled:
@@ -145149,13 +145367,10 @@ paths:
         refunded.</p>
 
 
-        <p>Once entirely refunded, an application fee can’t be refunded again.
+        <p>Once entirely refunded, an application fee can’t be refunded further.
 
-        This method will raise an error when called on an already-refunded
-        application fee,
-
-        or when trying to refund more money than is left on an application
-        fee.</p>
+        This method raises an error when you pass an <code>amount</code> greater
+        than what’s left on the application fee.</p>
       operationId: PostApplicationFeesIdRefunds
       parameters:
         - description: Unique identifier for the object.
@@ -147632,8 +147847,9 @@ paths:
   /v1/billing/alerts/{id}/archive:
     post:
       description: >-
-        <p>Archives this alert, removing it from the list view and APIs. This is
-        non-reversible.</p>
+        <p>Archives this alert, removing it from the list view and list results.
+        You can still retrieve an archived alert, but you can’t reactivate it.
+        This is non-reversible.</p>
       operationId: PostBillingAlertsIdArchive
       parameters:
         - description: Unique identifier for the object.
@@ -151757,7 +151973,8 @@ paths:
                                       enabled:
                                         description: >-
                                           Set to true if the quantity can be
-                                          adjusted to any non-negative integer.
+                                          adjusted within the `minimum` and
+                                          `maximum` bounds.
                                         type: boolean
                                       maximum:
                                         description: >-
@@ -151887,7 +152104,7 @@ paths:
                   description: >-
                     The hosted login page for this configuration. Learn more
                     about the portal login page in our [integration
-                    docs](https://stripe.com/docs/billing/subscriptions/integrating-customer-portal#share).
+                    docs](https://docs.stripe.com/customer-management/activate-no-code-customer-portal#share).
                   properties:
                     enabled:
                       description: >-
@@ -152407,7 +152624,8 @@ paths:
                                       enabled:
                                         description: >-
                                           Set to true if the quantity can be
-                                          adjusted to any non-negative integer.
+                                          adjusted within the `minimum` and
+                                          `maximum` bounds.
                                         type: boolean
                                       maximum:
                                         description: >-
@@ -152540,7 +152758,7 @@ paths:
                   description: >-
                     The hosted login page for this configuration. Learn more
                     about the portal login page in our [integration
-                    docs](https://stripe.com/docs/billing/subscriptions/integrating-customer-portal#share).
+                    docs](https://docs.stripe.com/customer-management/activate-no-code-customer-portal#share).
                   properties:
                     enabled:
                       description: >-
@@ -154821,9 +155039,7 @@ paths:
                                           minimum: 1
                                           type: integer
                                         year:
-                                          description: >-
-                                            Year of birth (must be greater than
-                                            1900).
+                                          description: Year of birth (1900 or later).
                                           minimum: 1900
                                           type: integer
                                       required:
@@ -157853,9 +158069,7 @@ paths:
                                           minimum: 1
                                           type: integer
                                         year:
-                                          description: >-
-                                            Year of birth (must be greater than
-                                            1900).
+                                          description: Year of birth (1900 or later).
                                           minimum: 1900
                                           type: integer
                                       required:
@@ -162908,9 +163122,8 @@ paths:
                                             performance_location:
                                               description: >-
                                                 A tax location ID. Depending on the [tax
-                                                code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                                this is required, optional, or not
-                                                supported.
+                                                code](/tax/tax-codes), this is required,
+                                                optional, or not supported.
                                               maxLength: 5000
                                               type: string
                                             tax_code:
@@ -163310,9 +163523,8 @@ paths:
                                             performance_location:
                                               description: >-
                                                 A tax location ID. Depending on the [tax
-                                                code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                                this is required, optional, or not
-                                                supported.
+                                                code](/tax/tax-codes), this is required,
+                                                optional, or not supported.
                                               maxLength: 5000
                                               type: string
                                             tax_code:
@@ -163787,9 +163999,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -168835,11 +169046,12 @@ paths:
                         two decimal places. This represents the percentage of
                         the subscription invoice total that will be transferred
                         to the application owner's Stripe account. To use an
-                        application fee percent, the request must be made on
-                        behalf of another account, using the `Stripe-Account`
-                        header or an OAuth key. For more information, see the
-                        application fees
-                        [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                        application fee percent, the checkout session must be
+                        made on behalf of another account, using the
+                        `Stripe-Account` header or an OAuth key, or have
+                        `subscription_data.transfer_data.destination` set. For
+                        more information, see the application fees
+                        [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                       maximum: 100
                       minimum: 0
                       type: number
@@ -169894,9 +170106,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -170687,11 +170898,12 @@ paths:
                         two decimal places. This represents the percentage of
                         the subscription invoice total that will be transferred
                         to the application owner's Stripe account. To use an
-                        application fee percent, the request must be made on
-                        behalf of another account, using the `Stripe-Account`
-                        header or an OAuth key. For more information, see the
-                        application fees
-                        [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                        application fee percent, the checkout session must be
+                        made on behalf of another account, using the
+                        `Stripe-Account` header or an OAuth key, or have
+                        `subscription_data.transfer_data.destination` set. For
+                        more information, see the application fees
+                        [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                       maximum: 100
                       minimum: 0
                       type: number
@@ -171048,7 +171260,11 @@ paths:
               properties:
                 amount:
                   description: >-
-                    Requested amount of carbon removal units. Either this or
+                    Requested amount of carbon removal to purchase, in the order
+                    currency's smallest unit (for example, 1000 for 10.00 USD),
+                    including fees. Stripe orders the largest quantity that fits
+                    within this amount, so the order's total can differ from it
+                    slightly because of currency rounding. Either this or
                     `metric_tons` must be specified.
                   minimum: 1
                   type: integer
@@ -183580,8 +183796,9 @@ paths:
               properties:
                 active:
                   description: >-
-                    Inactive features cannot be attached to new products and
-                    will not be returned from the features list endpoint.
+                    Inactive features cannot be attached to new products. The
+                    features list endpoint returns them unless you set
+                    `archived` to `false`.
                   type: boolean
                 expand:
                   description: Specifies which fields in the response should be expanded.
@@ -189678,10 +189895,11 @@ paths:
 
 
         <p>A VerificationSession object can be redacted when it is in
-        <code>requires_input</code> or <code>verified</code>
+        <code>requires_input</code>, <code>verified</code> or
+        <code>canceled</code>
 
         <a href="/docs/identity/how-sessions-work">status</a>. Redacting a
-        VerificationSession in <code>requires_action</code>
+        VerificationSession in <code>requires_input</code>
 
         state will automatically cancel it.</p>
 
@@ -190283,6 +190501,107 @@ paths:
                       type: object
                       x-stripeMostCommon:
                         - blocks
+                    line_items:
+                      description: Rendering settings for invoice line items.
+                      properties:
+                        columns:
+                          description: >-
+                            An ordered list of up to ten columns, including
+                            description, quantity, unit_price, tax, and amount
+                            exactly once each. Omit for the default table. Empty
+                            strings and empty lists are rejected.
+                          items:
+                            properties:
+                              custom_plain_text_cel:
+                                description: >-
+                                  Configuration for a custom column. Rejected
+                                  for standard columns.
+                                properties:
+                                  cel_expression:
+                                    description: >-
+                                      A CEL expression that takes an invoice
+                                      line item and returns a string. Maximum
+                                      1,024 characters. Required for a new
+                                      custom column.
+                                    maxLength: 5000
+                                    type: string
+                                required:
+                                  - cel_expression
+                                title: custom_line_item_column_configuration
+                                type: object
+                                x-stripeMostCommon:
+                                  - cel_expression
+                              key:
+                                description: >-
+                                  A unique key within this template's columns.
+                                  Generated when omitted. Maximum 100 ASCII
+                                  letters, digits, underscores, or hyphens.
+                                maxLength: 100
+                                type: string
+                              label:
+                                description: >-
+                                  The column heading. Standard columns use the
+                                  localized default heading when empty. Omission
+                                  preserves an existing column's label. Custom
+                                  columns require a nonempty label.
+                                maxLength: 40
+                                type: string
+                              type:
+                                description: >-
+                                  The standard column to display, or
+                                  custom_plain_text_cel for a CEL column.
+                                enum:
+                                  - amount
+                                  - custom_plain_text_cel
+                                  - description
+                                  - quantity
+                                  - tax
+                                  - unit_price
+                                type: string
+                                x-stripeEnum:
+                                  kind: open
+                                  values:
+                                    - value: amount
+                                    - value: custom_plain_text_cel
+                                    - value: description
+                                    - value: quantity
+                                    - value: tax
+                                    - value: unit_price
+                              visibility:
+                                description: >-
+                                  Tax defaults to auto, following invoice
+                                  tax-display rules, and can be overridden with
+                                  visible or hidden. Other columns default to
+                                  visible and support visible or hidden.
+                                  Omission preserves an existing column's
+                                  visibility.
+                                enum:
+                                  - auto
+                                  - hidden
+                                  - visible
+                                type: string
+                                x-stripeEnum:
+                                  kind: open
+                                  values:
+                                    - value: auto
+                                    - value: hidden
+                                    - value: visible
+                            required:
+                              - type
+                            title: invoice_line_item_column_param
+                            type: object
+                            x-stripeMostCommon:
+                              - custom_plain_text_cel
+                              - key
+                              - label
+                              - type
+                              - visibility
+                          maxItems: 10
+                          type: array
+                      title: line_items_settings
+                      type: object
+                      x-stripeMostCommon:
+                        - columns
                   title: rendering_settings
                   type: object
                   x-stripeMostCommon:
@@ -190589,6 +190908,118 @@ paths:
                       type: object
                       x-stripeMostCommon:
                         - blocks
+                    line_items:
+                      description: Rendering settings for invoice line items.
+                      properties:
+                        columns:
+                          anyOf:
+                            - items:
+                                properties:
+                                  custom_plain_text_cel:
+                                    description: >-
+                                      Configuration for a custom column.
+                                      Rejected for standard columns.
+                                    properties:
+                                      cel_expression:
+                                        description: >-
+                                          A CEL expression that takes an invoice
+                                          line item and returns a string. Maximum
+                                          1,024 characters. Required for a new
+                                          custom column; omission preserves an
+                                          existing column's expression.
+                                        maxLength: 5000
+                                        type: string
+                                    title: >-
+                                      update_custom_line_item_column_configuration
+                                    type: object
+                                    x-stripeMostCommon:
+                                      - cel_expression
+                                  key:
+                                    description: >-
+                                      A unique key within this template's
+                                      columns. Generated when omitted. Maximum
+                                      100 ASCII letters, digits, underscores, or
+                                      hyphens.
+                                    maxLength: 100
+                                    type: string
+                                  label:
+                                    anyOf:
+                                      - maxLength: 40
+                                        type: string
+                                      - enum:
+                                          - ''
+                                        type: string
+                                    description: >-
+                                      The column heading. Standard columns use
+                                      the localized default heading when empty.
+                                      Omission preserves an existing column's
+                                      label. Custom columns require a nonempty
+                                      label.
+                                  type:
+                                    description: >-
+                                      The column type. Required for a new key;
+                                      immutable for an existing key. Omit to
+                                      retain the existing type.
+                                    enum:
+                                      - amount
+                                      - custom_plain_text_cel
+                                      - description
+                                      - quantity
+                                      - tax
+                                      - unit_price
+                                    type: string
+                                    x-stripeEnum:
+                                      kind: open
+                                      values:
+                                        - value: amount
+                                        - value: custom_plain_text_cel
+                                        - value: description
+                                        - value: quantity
+                                        - value: tax
+                                        - value: unit_price
+                                  visibility:
+                                    description: >-
+                                      Tax defaults to auto, following invoice
+                                      tax-display rules, and can be overridden
+                                      with visible or hidden. Other columns
+                                      default to visible and support visible or
+                                      hidden. Omission preserves an existing
+                                      column's visibility.
+                                    enum:
+                                      - auto
+                                      - hidden
+                                      - visible
+                                    type: string
+                                    x-stripeEnum:
+                                      kind: open
+                                      values:
+                                        - value: auto
+                                        - value: hidden
+                                        - value: visible
+                                title: invoice_line_item_column_update_param
+                                type: object
+                                x-stripeMostCommon:
+                                  - custom_plain_text_cel
+                                  - key
+                                  - label
+                                  - type
+                                  - visibility
+                              maxItems: 10
+                              type: array
+                            - enum:
+                                - ''
+                              type: string
+                          description: >-
+                            The complete ordered column list, up to ten columns
+                            including description, quantity, unit_price, tax,
+                            and amount exactly once each. Match existing columns
+                            by key; omitted custom columns are removed. Omit to
+                            preserve settings, or pass an empty string to
+                            restore the default table. Empty lists are rejected.
+                      title: update_line_items_settings
+                      type: object
+                      x-stripeMostCommon:
+                        - columns
                   title: update_rendering_settings
                   type: object
                   x-stripeMostCommon:
@@ -197211,7 +197642,7 @@ paths:
                               platform account on a connected account in order
                               to set an application fee percentage. For more
                               information, see the application fees
-                              [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                              [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                             maximum: 100
                             minimum: 0
                             type: number
@@ -197355,7 +197786,7 @@ paths:
                               These Tax Rates will set the Subscription's
                               [`default_tax_rates`](https://docs.stripe.com/api/subscriptions/create#create_subscription-default_tax_rates),
                               which means they will be the Invoice's
-                              [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create_invoice-default_tax_rates)
+                              [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create-default_tax_rates)
                               for any Invoices issued by the Subscription during
                               this Phase.
                           description:
@@ -197629,7 +198060,7 @@ paths:
                                   pay invoices generated by this subscription
                                   schedule. This value will be `null` for
                                   subscription schedules where
-                                  `billing=charge_automatically`.
+                                  `collection_method=charge_automatically`.
                                 maximum: 1826
                                 minimum: 0
                                 type: integer
@@ -201747,9 +202178,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -202934,8 +203364,8 @@ paths:
                             performance_location:
                               description: >-
                                 A tax location ID. Depending on the [tax
-                                code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                this is required, optional, or not supported.
+                                code](/tax/tax-codes), this is required,
+                                optional, or not supported.
                               maxLength: 5000
                               type: string
                             tax_code:
@@ -204039,9 +204469,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -209868,22 +210297,32 @@ paths:
                       - description: The card was stolen.
                         value: stolen
                 crypto_wallet:
-                  description: >-
-                    Updates the cryptocurrency used to fund this card's existing
-                    crypto wallet.
+                  description: Updates this card's existing crypto wallet.
                   properties:
+                    address:
+                      description: >-
+                        Updates the public address of the card's crypto wallet.
+                        Omit to keep the current address.
+                      maxLength: 5000
+                      type: string
+                    chain:
+                      description: >-
+                        Updates the blockchain network of the card's crypto
+                        wallet. Omit to keep the current chain.
+                      maxLength: 5000
+                      type: string
                     currency:
                       description: >-
                         Updates the crypto wallet's funding currency for
                         subsequent card movements. This doesn't convert existing
-                        balances or change the wallet's address, chain, or type.
+                        balances or change the wallet's type.
                       maxLength: 5000
                       type: string
-                  required:
-                    - currency
                   title: crypto_wallet_update_param
                   type: object
                   x-stripeMostCommon:
+                    - address
+                    - chain
                     - currency
                 expand:
                   description: Specifies which fields in the response should be expanded.
@@ -230504,9 +230943,7 @@ paths:
                                           minimum: 1
                                           type: integer
                                         year:
-                                          description: >-
-                                            Year of birth (must be greater than
-                                            1900).
+                                          description: Year of birth (1900 or later).
                                           minimum: 1900
                                           type: integer
                                       required:
@@ -243033,6 +243470,26 @@ paths:
                                 - ''
                                 - manual
                               type: string
+                            mandate_options:
+                              description: Details of the Vipps agreement to create.
+                              properties:
+                                management_url:
+                                  description: >-
+                                    HTTPS URL where the customer can manage the
+                                    agreement. Required for Norwegian merchants.
+                                  maxLength: 5000
+                                  type: string
+                                product_name:
+                                  description: >-
+                                    Product name displayed when the customer
+                                    approves the agreement.
+                                  maxLength: 45
+                                  type: string
+                              title: payment_intent_mandate_options_param
+                              type: object
+                              x-stripeMostCommon:
+                                - management_url
+                                - product_name
                             payment_details:
                               description: >-
                                 Payment details for payment method specific
@@ -243131,8 +243588,8 @@ paths:
                                 `on_session` to `off_session`.
                               enum:
                                 - none
+                                - off_session
                               type: string
-                              x-stripeBypassValidation: true
                           title: payment_method_options_param
                           type: object
                           x-stripeMostCommon:
@@ -246021,9 +246478,7 @@ paths:
                                               minimum: 1
                                               type: integer
                                             year:
-                                              description: >-
-                                                Year of birth (must be greater than
-                                                1900).
+                                              description: Year of birth (1900 or later).
                                               minimum: 1900
                                               type: integer
                                           required:
@@ -258556,6 +259011,26 @@ paths:
                                 - ''
                                 - manual
                               type: string
+                            mandate_options:
+                              description: Details of the Vipps agreement to create.
+                              properties:
+                                management_url:
+                                  description: >-
+                                    HTTPS URL where the customer can manage the
+                                    agreement. Required for Norwegian merchants.
+                                  maxLength: 5000
+                                  type: string
+                                product_name:
+                                  description: >-
+                                    Product name displayed when the customer
+                                    approves the agreement.
+                                  maxLength: 45
+                                  type: string
+                              title: payment_intent_mandate_options_param
+                              type: object
+                              x-stripeMostCommon:
+                                - management_url
+                                - product_name
                             payment_details:
                               description: >-
                                 Payment details for payment method specific
@@ -258654,8 +259129,8 @@ paths:
                                 `on_session` to `off_session`.
                               enum:
                                 - none
+                                - off_session
                               type: string
-                              x-stripeBypassValidation: true
                           title: payment_method_options_param
                           type: object
                           x-stripeMostCommon:
@@ -261090,9 +261565,7 @@ paths:
                                               minimum: 1
                                               type: integer
                                             year:
-                                              description: >-
-                                                Year of birth (must be greater than
-                                                1900).
+                                              description: Year of birth (1900 or later).
                                               minimum: 1900
                                               type: integer
                                           required:
@@ -265680,9 +266153,7 @@ paths:
                                               minimum: 1
                                               type: integer
                                             year:
-                                              description: >-
-                                                Year of birth (must be greater than
-                                                1900).
+                                              description: Year of birth (1900 or later).
                                               minimum: 1900
                                               type: integer
                                           required:
@@ -278215,6 +278686,26 @@ paths:
                                 - ''
                                 - manual
                               type: string
+                            mandate_options:
+                              description: Details of the Vipps agreement to create.
+                              properties:
+                                management_url:
+                                  description: >-
+                                    HTTPS URL where the customer can manage the
+                                    agreement. Required for Norwegian merchants.
+                                  maxLength: 5000
+                                  type: string
+                                product_name:
+                                  description: >-
+                                    Product name displayed when the customer
+                                    approves the agreement.
+                                  maxLength: 45
+                                  type: string
+                              title: payment_intent_mandate_options_param
+                              type: object
+                              x-stripeMostCommon:
+                                - management_url
+                                - product_name
                             payment_details:
                               description: >-
                                 Payment details for payment method specific
@@ -278313,8 +278804,8 @@ paths:
                                 `on_session` to `off_session`.
                               enum:
                                 - none
+                                - off_session
                               type: string
-                              x-stripeBypassValidation: true
                           title: payment_method_options_param
                           type: object
                           x-stripeMostCommon:
@@ -282546,9 +283037,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -299841,8 +300331,8 @@ paths:
                             performance_location:
                               description: >-
                                 A tax location ID. Depending on the [tax
-                                code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                this is required, optional, or not supported.
+                                code](/tax/tax-codes), this is required,
+                                optional, or not supported.
                               maxLength: 5000
                               type: string
                             tax_code:
@@ -300805,8 +301295,8 @@ paths:
                         performance_location:
                           description: >-
                             A tax location ID. Depending on the [tax
-                            code](/tax/tax-for-tickets/reference/tax-location-performance),
-                            this is required, optional, or not supported.
+                            code](/tax/tax-codes), this is required, optional,
+                            or not supported.
                           maxLength: 5000
                           type: string
                         tax_code:
@@ -303488,8 +303978,8 @@ paths:
                     performance_location:
                       description: >-
                         A tax location ID. Depending on the [tax
-                        code](/tax/tax-for-tickets/reference/tax-location-performance),
-                        this is required, optional, or not supported.
+                        code](/tax/tax-codes), this is required, optional, or
+                        not supported.
                       maxLength: 5000
                       type: string
                     tax_code:
@@ -304090,8 +304580,8 @@ paths:
                         performance_location:
                           description: >-
                             A tax location ID. Depending on the [tax
-                            code](/tax/tax-for-tickets/reference/tax-location-performance),
-                            this is required, optional, or not supported.
+                            code](/tax/tax-codes), this is required, optional,
+                            or not supported.
                           maxLength: 5000
                           type: string
                         tax_code:
@@ -318119,7 +318609,10 @@ paths:
             x-stripeEnum:
               kind: open
               values:
-                - description: The ReservePlan is active and reserving funds.
+                - description: >-
+                    The plan can reserve funds from eligible charges. It stays
+                    active even when collection pauses at or above its
+                    `collection_threshold`.
                   value: active
                 - description: >-
                     The ReservePlan has been manually disabled and is no longer
@@ -322619,6 +323112,40 @@ paths:
                         - networks
                         - verification_method
                         - verification_options
+                    vipps:
+                      description: Details of the Vipps agreement to create.
+                      properties:
+                        mandate_options:
+                          description: Details of the Vipps agreement to create.
+                          properties:
+                            currency:
+                              description: >-
+                                Three-letter ISO currency code for the
+                                agreement, in lowercase.
+                              format: currency
+                              type: string
+                            management_url:
+                              description: >-
+                                HTTPS URL where the customer can manage the
+                                agreement. Required for Norwegian merchants.
+                              maxLength: 5000
+                              type: string
+                            product_name:
+                              description: >-
+                                Product name displayed when the customer
+                                approves the agreement.
+                              maxLength: 45
+                              type: string
+                          title: setup_intent_mandate_options_param
+                          type: object
+                          x-stripeMostCommon:
+                            - currency
+                            - management_url
+                            - product_name
+                      title: setup_intent_payment_method_options_param
+                      type: object
+                      x-stripeMostCommon:
+                        - mandate_options
                   title: payment_method_options_param
                   type: object
                   x-stripeMostCommon:
@@ -325869,6 +326396,40 @@ paths:
                         - networks
                         - verification_method
                         - verification_options
+                    vipps:
+                      description: Details of the Vipps agreement to create.
+                      properties:
+                        mandate_options:
+                          description: Details of the Vipps agreement to create.
+                          properties:
+                            currency:
+                              description: >-
+                                Three-letter ISO currency code for the
+                                agreement, in lowercase.
+                              format: currency
+                              type: string
+                            management_url:
+                              description: >-
+                                HTTPS URL where the customer can manage the
+                                agreement. Required for Norwegian merchants.
+                              maxLength: 5000
+                              type: string
+                            product_name:
+                              description: >-
+                                Product name displayed when the customer
+                                approves the agreement.
+                              maxLength: 45
+                              type: string
+                          title: setup_intent_mandate_options_param
+                          type: object
+                          x-stripeMostCommon:
+                            - currency
+                            - management_url
+                            - product_name
+                      title: setup_intent_payment_method_options_param
+                      type: object
+                      x-stripeMostCommon:
+                        - mandate_options
                   title: payment_method_options_param
                   type: object
                   x-stripeMostCommon:
@@ -329013,6 +329574,40 @@ paths:
                         - networks
                         - verification_method
                         - verification_options
+                    vipps:
+                      description: Details of the Vipps agreement to create.
+                      properties:
+                        mandate_options:
+                          description: Details of the Vipps agreement to create.
+                          properties:
+                            currency:
+                              description: >-
+                                Three-letter ISO currency code for the
+                                agreement, in lowercase.
+                              format: currency
+                              type: string
+                            management_url:
+                              description: >-
+                                HTTPS URL where the customer can manage the
+                                agreement. Required for Norwegian merchants.
+                              maxLength: 5000
+                              type: string
+                            product_name:
+                              description: >-
+                                Product name displayed when the customer
+                                approves the agreement.
+                              maxLength: 45
+                              type: string
+                          title: setup_intent_mandate_options_param
+                          type: object
+                          x-stripeMostCommon:
+                            - currency
+                            - management_url
+                            - product_name
+                      title: setup_intent_payment_method_options_param
+                      type: object
+                      x-stripeMostCommon:
+                        - mandate_options
                   title: payment_method_options_param
                   type: object
                   x-stripeMostCommon:
@@ -329274,7 +329869,7 @@ paths:
       x-stableId: shared_payment_granted_token_retrieve_method
   /v1/shared_payment/issued_tokens:
     post:
-      description: <p>Creates a new SharedPaymentIssuedToken object</p>
+      description: <p>Creates a SharedPaymentIssuedToken.</p>
       operationId: PostSharedPaymentIssuedTokens
       requestBody:
         content:
@@ -329354,8 +329949,19 @@ paths:
                   type: string
                 seller_details:
                   description: >-
+                    {% if $features.spt_issuer_scoped_creation_lifecycle %}
+
+                    The recipient of the SharedPaymentIssuedToken. Omit this
+                    parameter or set `seller_details.network_business_profile`
+                    to your account's own business profile to create a token
+                    that you resolve yourself.
+
+                    {% else /%}
+
                     Seller details of the SharedPaymentIssuedToken, including
                     network_id and external_id.
+
+                    {% /if %}
                   properties:
                     external_id:
                       description: >-
@@ -329373,11 +329979,8 @@ paths:
                   type: object
                   x-stripeMostCommon:
                     - external_id
-                    - line_items
-                    - name
                     - network_business_profile
                     - network_id
-                    - url
                 setup_future_usage:
                   description: >-
                     Indicates that you intend to save the PaymentMethod of this
@@ -333001,7 +333604,7 @@ paths:
       operationId: GetSubscriptionSchedules
       parameters:
         - description: >-
-            Only return subscription schedules that were created canceled the
+            Only return subscription schedules that were canceled during the
             given date interval.
           explode: true
           in: query
@@ -333487,7 +334090,7 @@ paths:
                         must be made by a platform account on a connected
                         account in order to set an application fee percentage.
                         For more information, see the application fees
-                        [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                        [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                       maximum: 100
                       minimum: 0
                       type: number
@@ -334506,7 +335109,7 @@ paths:
                           connected account in order to set an application fee
                           percentage. For more information, see the application
                           fees
-                          [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                          [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                         maximum: 100
                         minimum: 0
                         type: number
@@ -334644,7 +335247,7 @@ paths:
                           These Tax Rates will set the Subscription's
                           [`default_tax_rates`](https://docs.stripe.com/api/subscriptions/create#create_subscription-default_tax_rates),
                           which means they will be the Invoice's
-                          [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create_invoice-default_tax_rates)
+                          [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create-default_tax_rates)
                           for any Invoices issued by the Subscription during
                           this Phase.
                       description:
@@ -335538,8 +336141,8 @@ paths:
                       trial_end:
                         description: >-
                           Sets the phase to trialing from the start date to this
-                          date. Must be before the phase end date, can not be
-                          combined with `trial`
+                          date. Must be on or before the phase end date, can not
+                          be combined with `trial`
                         format: unix-time
                         minimum: 1
                         type: integer
@@ -335891,7 +336494,7 @@ paths:
                         must be made by a platform account on a connected
                         account in order to set an application fee percentage.
                         For more information, see the application fees
-                        [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                        [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                       maximum: 100
                       minimum: 0
                       type: number
@@ -336911,7 +337514,7 @@ paths:
                           connected account in order to set an application fee
                           percentage. For more information, see the application
                           fees
-                          [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                          [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                         maximum: 100
                         minimum: 0
                         type: number
@@ -337049,7 +337652,7 @@ paths:
                           These Tax Rates will set the Subscription's
                           [`default_tax_rates`](https://docs.stripe.com/api/subscriptions/create#create_subscription-default_tax_rates),
                           which means they will be the Invoice's
-                          [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create_invoice-default_tax_rates)
+                          [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create-default_tax_rates)
                           for any Invoices issued by the Subscription during
                           this Phase.
                       description:
@@ -340470,7 +341073,7 @@ paths:
                     by a platform account on a connected account in order to set
                     an application fee percentage. For more information, see the
                     application fees
-                    [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                    [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                 automatic_tax:
                   description: Automatic tax settings for this subscription.
                   properties:
@@ -343625,7 +344228,7 @@ paths:
                     by a platform account on a connected account in order to set
                     an application fee percentage. For more information, see the
                     application fees
-                    [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                    [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                 automatic_tax:
                   description: >-
                     Automatic tax settings for this subscription. We recommend
@@ -346956,8 +347559,8 @@ paths:
                     properties:
                       amount:
                         description: >-
-                          A positive integer representing the line item's total
-                          price in the [smallest currency
+                          A non-negative integer representing the line item's
+                          total price in the [smallest currency
                           unit](https://docs.stripe.com/currencies#minor-units).
 
                           If `tax_behavior=inclusive`, then this amount includes
@@ -346980,8 +347583,8 @@ paths:
                       performance_location:
                         description: >-
                           A tax location ID. Depending on the [tax
-                          code](/tax/tax-for-tickets/reference/tax-location-performance),
-                          this is required, optional, or not supported.
+                          code](/tax/tax-codes), this is required, optional, or
+                          not supported.
                         maxLength: 5000
                         type: string
                       performance_location_details:
@@ -347204,7 +347807,7 @@ paths:
                   properties:
                     amount:
                       description: >-
-                        A positive integer in the [smallest currency
+                        A non-negative integer in the [smallest currency
                         unit](https://docs.stripe.com/currencies#minor-units)
                         representing the shipping charge. If
                         `tax_behavior=inclusive`, then this amount includes
@@ -366512,12 +367115,40 @@ paths:
         content:
           application/x-www-form-urlencoded:
             encoding:
+              atm_data:
+                explode: true
+                style: deepObject
               expand:
                 explode: true
                 style: deepObject
             schema:
               additionalProperties: false
               properties:
+                atm_data:
+                  description: >-
+                    Details about ATM activity to simulate on the refund
+                    Transaction. Omitted or null fields fall back to the
+                    original Transaction's `atm_data`. Only allowed when the
+                    original Transaction's `merchant_data.category` is
+                    `automated_cash_disburse`.
+                  properties:
+                    location_descriptor:
+                      description: >-
+                        The ATM location to simulate, such as a street address
+                        or branch descriptor.
+                      maxLength: 5000
+                      type: string
+                    name_descriptor:
+                      description: >-
+                        The ATM institution or operator name, label, or
+                        identifier to simulate.
+                      maxLength: 5000
+                      type: string
+                  title: atm_data_specs
+                  type: object
+                  x-stripeMostCommon:
+                    - location_descriptor
+                    - name_descriptor
                 expand:
                   description: Specifies which fields in the response should be expanded.
                   items:
@@ -367469,7 +368100,7 @@ paths:
     post:
       description: >-
         <p>Starts advancing a test clock to a specified time in the future.
-        Advancement is done when status changes to <code>Ready</code>.</p>
+        Advancement is done when status changes to <code>ready</code>.</p>
       operationId: PostTestHelpersTestClocksTestClockAdvance
       parameters:
         - description: Unique identifier for the object.
@@ -367501,8 +368132,10 @@ paths:
                     The time to advance the test clock. Must be after the test
                     clock's current frozen time. Cannot be more than two
                     intervals in the future from the shortest subscription in
-                    this test clock. If there are no subscriptions in this test
-                    clock, it cannot be more than two years in the future.
+                    this test clock. If the test clock has no subscriptions,
+                    subscription schedules or other objects that bill on a
+                    recurring interval, it cannot be more than six years (72
+                    months) in the future.
                   format: unix-time
                   minimum: 1
                   type: integer

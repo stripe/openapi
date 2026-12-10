@@ -5474,10 +5474,8 @@ components:
             - $ref: '#/components/schemas/balance_settings_resource_payout_schedule'
           description: >-
             Details on when funds from charges are available, and when they are
-            paid out to an external account. See our [Setting Bank and Debit
-            Card
-            Payouts](https://docs.stripe.com/connect/bank-transfers#payout-information)
-            documentation for details.
+            paid out to an external account. For details, see [Manage payout
+            schedule](https://docs.stripe.com/connect/manage-payout-schedule).
           nullable: true
         statement_descriptor:
           description: >-
@@ -8138,7 +8136,7 @@ components:
         aggregated_value:
           description: >-
             Aggregated value of all the events within `start_time` (inclusive)
-            and `end_time` (inclusive). The aggregation strategy is defined on
+            and `end_time` (exclusive). The aggregation strategy is defined on
             meter via `default_aggregation`.
           type: number
         end_time:
@@ -17829,9 +17827,9 @@ components:
           type: boolean
         instant_payouts:
           description: >-
-            Whether to allow creation of instant payouts. The default value is
-            `enabled` when Stripe is responsible for negative account balances,
-            and `use_dashboard_rules` otherwise.
+            Whether to allow creation of instant payouts. Defaults to `true`
+            when `controller.losses.payments` is set to `stripe` for the
+            account, otherwise `false`.
           type: boolean
       required:
         - disable_stripe_user_authentication
@@ -18226,9 +18224,9 @@ components:
           type: boolean
         instant_payouts:
           description: >-
-            Whether to allow creation of instant payouts. The default value is
-            `enabled` when Stripe is responsible for negative account balances,
-            and `use_dashboard_rules` otherwise.
+            Whether to allow creation of instant payouts. Defaults to `true`
+            when `controller.losses.payments` is set to `stripe` for the
+            account, otherwise `false`.
           type: boolean
         standard_payouts:
           description: >-
@@ -51498,7 +51496,7 @@ components:
       x-stripeEvent:
         type: payment_intent.succeeded
     payment_intent_amount_details_line_item:
-      description: ''
+      description: A line item of a given PaymentIntent.
       properties:
         discount_amount:
           description: >-
@@ -107758,7 +107756,7 @@ paths:
                     balance_report:
                       description: >-
                         Configuration for the [balance
-                        report](/connect/supported-embedded-components/financial-reports#balance-report)
+                        report](/connect/supported-embedded-components/balance-report/)
                         embedded component.
                       properties:
                         enabled:
@@ -108394,7 +108392,7 @@ paths:
                     payment_disputes:
                       description: >-
                         Configuration for the [payment
-                        disputes](/connect/supported-embedded-components/payment-disputes/)
+                        disputes](/connect/supported-embedded-components/disputes-for-a-payment/)
                         embedded component.
                       properties:
                         enabled:
@@ -108558,7 +108556,7 @@ paths:
                     payout_reconciliation_report:
                       description: >-
                         Configuration for the [payout reconciliation
-                        report](/connect/supported-embedded-components/financial-reports#payout-reconciliation-report)
+                        report](/connect/supported-embedded-components/payout-reconciliation-report/)
                         embedded component.
                       properties:
                         enabled:
@@ -110922,6 +110920,7 @@ paths:
                     - us_cash_voucher_transfers
                     - us_paper_check_payments
                     - vipps_payments
+                    - visa_payfac_payments
                     - wechat_pay_mobile_web_payments
                     - wechat_pay_payments
                     - wero_payments
@@ -112882,9 +112881,8 @@ paths:
                           description: >-
                             Details on when funds from charges are available,
                             and when they are paid out to an external account.
-                            For details, see our [Setting Bank and Debit Card
-                            Payouts](/connect/bank-transfers#payout-information)
-                            documentation.
+                            For details, see [Manage payout
+                            schedule](/connect/manage-payout-schedule).
                           properties:
                             delay_days:
                               anyOf:
@@ -112924,7 +112922,8 @@ paths:
                                 Payouts nominally scheduled between the 29th and
                                 31st of the month are instead sent on the last
                                 day of a shorter month. Required and applicable
-                                only if `interval` is `monthly`.
+                                only if `interval` is `monthly` and
+                                `monthly_payout_days` is not set.
                               maximum: 31
                               minimum: 1
                               type: integer
@@ -112947,7 +112946,7 @@ paths:
                                 The day of the week when available funds are
                                 paid out, specified as `monday`, `tuesday`, etc.
                                 Required and applicable only if `interval` is
-                                `weekly`.
+                                `weekly` and `weekly_payout_days` is not set.
                               enum:
                                 - friday
                                 - monday
@@ -112963,7 +112962,8 @@ paths:
                                 The days of the week when available funds are
                                 paid out, specified as an array, e.g.,
                                 [`monday`, `tuesday`]. Required and applicable
-                                only if `interval` is `weekly`.
+                                only if `interval` is `weekly` and
+                                `weekly_anchor` is not set.
                               items:
                                 enum:
                                   - friday
@@ -115269,6 +115269,7 @@ paths:
                     - us_cash_voucher_transfers
                     - us_paper_check_payments
                     - vipps_payments
+                    - visa_payfac_payments
                     - wechat_pay_mobile_web_payments
                     - wechat_pay_payments
                     - wero_payments
@@ -117091,9 +117092,8 @@ paths:
                           description: >-
                             Details on when funds from charges are available,
                             and when they are paid out to an external account.
-                            For details, see our [Setting Bank and Debit Card
-                            Payouts](/connect/bank-transfers#payout-information)
-                            documentation.
+                            For details, see [Manage payout
+                            schedule](/connect/manage-payout-schedule).
                           properties:
                             delay_days:
                               anyOf:
@@ -117133,7 +117133,8 @@ paths:
                                 Payouts nominally scheduled between the 29th and
                                 31st of the month are instead sent on the last
                                 day of a shorter month. Required and applicable
-                                only if `interval` is `monthly`.
+                                only if `interval` is `monthly` and
+                                `monthly_payout_days` is not set.
                               maximum: 31
                               minimum: 1
                               type: integer
@@ -117156,7 +117157,7 @@ paths:
                                 The day of the week when available funds are
                                 paid out, specified as `monday`, `tuesday`, etc.
                                 Required and applicable only if `interval` is
-                                `weekly`.
+                                `weekly` and `weekly_payout_days` is not set.
                               enum:
                                 - friday
                                 - monday
@@ -117172,7 +117173,8 @@ paths:
                                 The days of the week when available funds are
                                 paid out, specified as an array, e.g.,
                                 [`monday`, `tuesday`]. Required and applicable
-                                only if `interval` is `weekly`.
+                                only if `interval` is `weekly` and
+                                `weekly_anchor` is not set.
                               items:
                                 enum:
                                   - friday
@@ -122182,9 +122184,8 @@ paths:
                           description: >-
                             Details on when funds from charges are available,
                             and when they are paid out to an external account.
-                            For details, see our [Setting Bank and Debit Card
-                            Payouts](/connect/bank-transfers#payout-information)
-                            documentation.
+                            For details, see [Manage payout
+                            schedule](/connect/manage-payout-schedule).
                           properties:
                             interval:
                               description: >-
@@ -129748,9 +129749,7 @@ paths:
                                           minimum: 1
                                           type: integer
                                         year:
-                                          description: >-
-                                            Year of birth (must be greater than
-                                            1900).
+                                          description: Year of birth (1900 or later).
                                           minimum: 1900
                                           type: integer
                                       required:
@@ -132521,9 +132520,7 @@ paths:
                                           minimum: 1
                                           type: integer
                                         year:
-                                          description: >-
-                                            Year of birth (must be greater than
-                                            1900).
+                                          description: Year of birth (1900 or later).
                                           minimum: 1900
                                           type: integer
                                       required:
@@ -157040,10 +157037,11 @@ paths:
 
 
         <p>A VerificationSession object can be redacted when it is in
-        <code>requires_input</code> or <code>verified</code>
+        <code>requires_input</code>, <code>verified</code> or
+        <code>canceled</code>
 
         <a href="/docs/identity/how-sessions-work">status</a>. Redacting a
-        VerificationSession in <code>requires_action</code>
+        VerificationSession in <code>requires_input</code>
 
         state will automatically cancel it.</p>
 
@@ -192434,9 +192432,7 @@ paths:
                                           minimum: 1
                                           type: integer
                                         year:
-                                          description: >-
-                                            Year of birth (must be greater than
-                                            1900).
+                                          description: Year of birth (1900 or later).
                                           minimum: 1900
                                           type: integer
                                       required:
@@ -205575,9 +205571,7 @@ paths:
                                               minimum: 1
                                               type: integer
                                             year:
-                                              description: >-
-                                                Year of birth (must be greater than
-                                                1900).
+                                              description: Year of birth (1900 or later).
                                               minimum: 1900
                                               type: integer
                                           required:
@@ -218368,9 +218362,7 @@ paths:
                                               minimum: 1
                                               type: integer
                                             year:
-                                              description: >-
-                                                Year of birth (must be greater than
-                                                1900).
+                                              description: Year of birth (1900 or later).
                                               minimum: 1900
                                               type: integer
                                           required:
@@ -222010,9 +222002,7 @@ paths:
                                               minimum: 1
                                               type: integer
                                             year:
-                                              description: >-
-                                                Year of birth (must be greater than
-                                                1900).
+                                              description: Year of birth (1900 or later).
                                               minimum: 1900
                                               type: integer
                                           required:
@@ -263574,6 +263564,7 @@ paths:
                     - reference_id
                     - refund_status
                     - refund_volume
+                    - refunded_at
                     - regions
                     - registration_type
                     - rejected_by
@@ -289664,8 +289655,8 @@ paths:
                     properties:
                       amount:
                         description: >-
-                          A positive integer representing the line item's total
-                          price in the [smallest currency
+                          A non-negative integer representing the line item's
+                          total price in the [smallest currency
                           unit](https://docs.stripe.com/currencies#minor-units).
 
                           If `tax_behavior=inclusive`, then this amount includes
@@ -289832,7 +289823,7 @@ paths:
                   properties:
                     amount:
                       description: >-
-                        A positive integer in the [smallest currency
+                        A non-negative integer in the [smallest currency
                         unit](https://docs.stripe.com/currencies#minor-units)
                         representing the shipping charge. If
                         `tax_behavior=inclusive`, then this amount includes
