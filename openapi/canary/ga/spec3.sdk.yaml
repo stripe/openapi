@@ -7948,7 +7948,7 @@ components:
           maxLength: 5000
           type: string
         value:
-          description: A positive integer representing the amount.
+          description: A non-negative integer representing the amount.
           type: integer
       required:
         - currency
@@ -14111,6 +14111,9 @@ components:
         the Intent.
 
 
+        If unused, the ConfirmationToken expires 12 hours after creation.
+
+
         To learn more about how to use ConfirmationToken, visit the related
         guides:
 
@@ -14129,7 +14132,8 @@ components:
         expires_at:
           description: >-
             Time at which this ConfirmationToken expires and can no longer be
-            used to confirm a PaymentIntent or SetupIntent.
+            used to confirm a PaymentIntent or SetupIntent. If unused, the
+            ConfirmationToken expires 12 hours after creation.
           format: unix-time
           nullable: true
           type: integer
@@ -21999,8 +22003,8 @@ components:
       properties:
         active:
           description: >-
-            Inactive features cannot be attached to new products and will not be
-            returned from the features list endpoint.
+            Inactive features cannot be attached to new products. The features
+            list endpoint returns them unless you set `archived` to `false`.
           type: boolean
         id:
           description: Unique identifier for the object.
@@ -29831,7 +29835,8 @@ components:
           description: >-
             Number of days within which a customer must pay invoices generated
             by this subscription schedule. This value will be `null` for
-            subscription schedules where `billing=charge_automatically`.
+            subscription schedules where
+            `collection_method=charge_automatically`.
           nullable: true
           type: integer
         description:
@@ -29903,7 +29908,8 @@ components:
           description: >-
             Number of days within which a customer must pay invoices generated
             by this subscription schedule. This value will be `null` for
-            subscription schedules where `billing=charge_automatically`.
+            subscription schedules where
+            `collection_method=charge_automatically`.
           nullable: true
           type: integer
         description:
@@ -31449,7 +31455,7 @@ components:
               - description: >-
                   The design of this card was rejected by Stripe for violating
                   our [partner
-                  guidelines](https://docs.stripe.com/issuing/cards/physical#design-review).
+                  guidelines](https://docs.stripe.com/issuing/cards/physical/create-design#design-review).
                 value: design_rejected
               - description: >-
                   There was an error in fulfilling the card. This reason is only
@@ -34542,9 +34548,9 @@ components:
           description: >-
             Whether a signature is required for card delivery. This feature is
             only supported for US users. Standard shipping service does not
-            support signature on delivery. The default value for standard
-            shipping service is false and for express and priority services is
-            true.
+            support signature on delivery. Defaults to `false` for `standard`,
+            `express`, and `priority` shipping; set it to `true` to require a
+            signature for `express` or `priority` shipments.
           nullable: true
           type: boolean
         service:
@@ -64735,7 +64741,9 @@ components:
       description: ''
       properties:
         enabled:
-          description: 'If true, the quantity can be adjusted to any non-negative integer.'
+          description: >-
+            If true, the quantity can be adjusted to any integer between
+            `minimum` and `maximum`.
           type: boolean
         maximum:
           description: The maximum quantity that can be set for the product.
@@ -67485,8 +67493,8 @@ components:
           type: string
         network:
           description: >-
-            The rails the ReceivedCredit was sent over. A FinancialAccount can
-            only send funds over `stripe`.
+            The rails used to move the funds. A FinancialAccount can only move
+            funds over `stripe`.
           enum:
             - stripe
           type: string
@@ -69071,6 +69079,16 @@ components:
         until the plan expires. It takes a portion of each incoming Charge
         (including those resulting from a Transfer from a platform account).
       properties:
+        collection_threshold:
+          description: >-
+            The amount, in the smallest unit of the plan's currency, at or above
+            which the plan pauses collection. Stripe compares the threshold with
+            the amount in the plan's destination balance in that currency. The
+            plan stays `active` and resumes collection when the balance falls
+            below the threshold. Omitted if no threshold is set. The plan may
+            briefly collect above the threshold while the collection status
+            update propagates.
+          type: integer
         created:
           description: >-
             Time at which the object was created. Measured in seconds since the
@@ -69162,7 +69180,10 @@ components:
           x-stripeEnum:
             kind: closed
             values:
-              - description: The ReservePlan is active and reserving funds.
+              - description: >-
+                  The plan can reserve funds from eligible charges. It stays
+                  active even when collection pauses at or above its
+                  `collection_threshold`.
                 value: active
               - description: >-
                   The ReservePlan has been manually disabled and is no longer
@@ -91344,7 +91365,8 @@ components:
         issuing_transaction:
           description: >-
             Set if the ReceivedDebit is also viewable as an [Issuing
-            Dispute](https://docs.stripe.com/api#issuing_disputes) object.
+            Transaction](https://docs.stripe.com/api#issuing_transactions)
+            object.
           maxLength: 5000
           nullable: true
           type: string
@@ -91411,8 +91433,8 @@ components:
       properties:
         completed_at:
           description: >-
-            Timestamp describing when the DebitReversal changed status to
-            `completed`.
+            Timestamp describing when the DebitReversal reached its final
+            status.
           format: unix-time
           nullable: true
           type: integer
@@ -104556,13 +104578,10 @@ paths:
         refunded.</p>
 
 
-        <p>Once entirely refunded, an application fee can’t be refunded again.
+        <p>Once entirely refunded, an application fee can’t be refunded further.
 
-        This method will raise an error when called on an already-refunded
-        application fee,
-
-        or when trying to refund more money than is left on an application
-        fee.</p>
+        This method raises an error when you pass an <code>amount</code> greater
+        than what’s left on the application fee.</p>
       operationId: PostApplicationFeesIdRefunds
       parameters:
         - description: Unique identifier for the object.
@@ -106505,8 +106524,9 @@ paths:
   '/v1/billing/alerts/{id}/archive':
     post:
       description: >-
-        <p>Archives this alert, removing it from the list view and APIs. This is
-        non-reversible.</p>
+        <p>Archives this alert, removing it from the list view and list results.
+        You can still retrieve an archived alert, but you can’t reactivate it.
+        This is non-reversible.</p>
       operationId: PostBillingAlertsIdArchive
       parameters:
         - description: Unique identifier for the object.
@@ -109116,7 +109136,8 @@ paths:
                                       enabled:
                                         description: >-
                                           Set to true if the quantity can be
-                                          adjusted to any non-negative integer.
+                                          adjusted within the `minimum` and
+                                          `maximum` bounds.
                                         type: boolean
                                       maximum:
                                         description: >-
@@ -109246,7 +109267,7 @@ paths:
                   description: >-
                     The hosted login page for this configuration. Learn more
                     about the portal login page in our [integration
-                    docs](https://stripe.com/docs/billing/subscriptions/integrating-customer-portal#share).
+                    docs](https://docs.stripe.com/customer-management/activate-no-code-customer-portal#share).
                   properties:
                     enabled:
                       description: >-
@@ -109780,7 +109801,8 @@ paths:
                                       enabled:
                                         description: >-
                                           Set to true if the quantity can be
-                                          adjusted to any non-negative integer.
+                                          adjusted within the `minimum` and
+                                          `maximum` bounds.
                                         type: boolean
                                       maximum:
                                         description: >-
@@ -109913,7 +109935,7 @@ paths:
                   description: >-
                     The hosted login page for this configuration. Learn more
                     about the portal login page in our [integration
-                    docs](https://stripe.com/docs/billing/subscriptions/integrating-customer-portal#share).
+                    docs](https://docs.stripe.com/customer-management/activate-no-code-customer-portal#share).
                   properties:
                     enabled:
                       description: >-
@@ -113319,9 +113341,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -117691,11 +117712,12 @@ paths:
                         two decimal places. This represents the percentage of
                         the subscription invoice total that will be transferred
                         to the application owner's Stripe account. To use an
-                        application fee percent, the request must be made on
-                        behalf of another account, using the `Stripe-Account`
-                        header or an OAuth key. For more information, see the
-                        application fees
-                        [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                        application fee percent, the checkout session must be
+                        made on behalf of another account, using the
+                        `Stripe-Account` header or an OAuth key, or have
+                        `subscription_data.transfer_data.destination` set. For
+                        more information, see the application fees
+                        [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                       maximum: 100
                       minimum: 0
                       type: number
@@ -118531,9 +118553,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -119381,7 +119402,11 @@ paths:
               properties:
                 amount:
                   description: >-
-                    Requested amount of carbon removal units. Either this or
+                    Requested amount of carbon removal to purchase, in the order
+                    currency's smallest unit (for example, 1000 for 10.00 USD),
+                    including fees. Stripe orders the largest quantity that fits
+                    within this amount, so the order's total can differ from it
+                    slightly because of currency rounding. Either this or
                     `metric_tons` must be specified.
                   minimum: 1
                   type: integer
@@ -128148,8 +128173,9 @@ paths:
               properties:
                 active:
                   description: >-
-                    Inactive features cannot be attached to new products and
-                    will not be returned from the features list endpoint.
+                    Inactive features cannot be attached to new products. The
+                    features list endpoint returns them unless you set
+                    `archived` to `false`.
                   type: boolean
                 expand:
                   description: Specifies which fields in the response should be expanded.
@@ -136707,7 +136733,7 @@ paths:
                               platform account on a connected account in order
                               to set an application fee percentage. For more
                               information, see the application fees
-                              [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                              [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                             maximum: 100
                             minimum: 0
                             type: number
@@ -136850,7 +136876,7 @@ paths:
                               These Tax Rates will set the Subscription's
                               [`default_tax_rates`](https://docs.stripe.com/api/subscriptions/create#create_subscription-default_tax_rates),
                               which means they will be the Invoice's
-                              [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create_invoice-default_tax_rates)
+                              [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create-default_tax_rates)
                               for any Invoices issued by the Subscription during
                               this Phase.
                           description:
@@ -136967,7 +136993,7 @@ paths:
                                   pay invoices generated by this subscription
                                   schedule. This value will be `null` for
                                   subscription schedules where
-                                  `billing=charge_automatically`.
+                                  `collection_method=charge_automatically`.
                                 maximum: 1826
                                 minimum: 0
                                 type: integer
@@ -140196,9 +140222,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -141189,8 +141214,8 @@ paths:
                             performance_location:
                               description: >-
                                 A tax location ID. Depending on the [tax
-                                code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                this is required, optional, or not supported.
+                                code](/tax/tax-codes), this is required,
+                                optional, or not supported.
                               maxLength: 5000
                               type: string
                             tax_code:
@@ -142224,9 +142249,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -149185,10 +149209,9 @@ paths:
                   description: >-
                     Dictates whether authorizations can be approved on this
                     card. May be blocked from activating cards depending on
-                    past-due Cardholder requirements. Defaults to `inactive`. If
-                    this card is being canceled because it was lost or stolen,
-                    this information should be provided as
-                    `cancellation_reason`.
+                    past-due Cardholder requirements. If this card is being
+                    canceled because it was lost or stolen, this information
+                    should be provided as `cancellation_reason`.
                   enum:
                     - active
                     - canceled
@@ -182399,9 +182422,8 @@ paths:
                                   performance_location:
                                     description: >-
                                       A tax location ID. Depending on the [tax
-                                      code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                      this is required, optional, or not
-                                      supported.
+                                      code](/tax/tax-codes), this is required,
+                                      optional, or not supported.
                                     maxLength: 5000
                                     type: string
                                   tax_code:
@@ -194775,8 +194797,8 @@ paths:
                             performance_location:
                               description: >-
                                 A tax location ID. Depending on the [tax
-                                code](/tax/tax-for-tickets/reference/tax-location-performance),
-                                this is required, optional, or not supported.
+                                code](/tax/tax-codes), this is required,
+                                optional, or not supported.
                               maxLength: 5000
                               type: string
                             tax_code:
@@ -195732,8 +195754,8 @@ paths:
                         performance_location:
                           description: >-
                             A tax location ID. Depending on the [tax
-                            code](/tax/tax-for-tickets/reference/tax-location-performance),
-                            this is required, optional, or not supported.
+                            code](/tax/tax-codes), this is required, optional,
+                            or not supported.
                           maxLength: 5000
                           type: string
                         tax_code:
@@ -197510,8 +197532,8 @@ paths:
                     performance_location:
                       description: >-
                         A tax location ID. Depending on the [tax
-                        code](/tax/tax-for-tickets/reference/tax-location-performance),
-                        this is required, optional, or not supported.
+                        code](/tax/tax-codes), this is required, optional, or
+                        not supported.
                       maxLength: 5000
                       type: string
                     tax_code:
@@ -198017,8 +198039,8 @@ paths:
                         performance_location:
                           description: >-
                             A tax location ID. Depending on the [tax
-                            code](/tax/tax-for-tickets/reference/tax-location-performance),
-                            this is required, optional, or not supported.
+                            code](/tax/tax-codes), this is required, optional,
+                            or not supported.
                           maxLength: 5000
                           type: string
                         tax_code:
@@ -216437,7 +216459,7 @@ paths:
       operationId: GetSubscriptionSchedules
       parameters:
         - description: >-
-            Only return subscription schedules that were created canceled the
+            Only return subscription schedules that were canceled during the
             given date interval.
           explode: true
           in: query
@@ -216805,7 +216827,7 @@ paths:
                         must be made by a platform account on a connected
                         account in order to set an application fee percentage.
                         For more information, see the application fees
-                        [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                        [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                       maximum: 100
                       minimum: 0
                       type: number
@@ -217724,7 +217746,7 @@ paths:
                           connected account in order to set an application fee
                           percentage. For more information, see the application
                           fees
-                          [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                          [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                         maximum: 100
                         minimum: 0
                         type: number
@@ -217861,7 +217883,7 @@ paths:
                           These Tax Rates will set the Subscription's
                           [`default_tax_rates`](https://docs.stripe.com/api/subscriptions/create#create_subscription-default_tax_rates),
                           which means they will be the Invoice's
-                          [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create_invoice-default_tax_rates)
+                          [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create-default_tax_rates)
                           for any Invoices issued by the Subscription during
                           this Phase.
                       description:
@@ -218369,8 +218391,8 @@ paths:
                       trial_end:
                         description: >-
                           Sets the phase to trialing from the start date to this
-                          date. Must be before the phase end date, can not be
-                          combined with `trial`
+                          date. Must be on or before the phase end date, can not
+                          be combined with `trial`
                         format: unix-time
                         minimum: 1
                         type: integer
@@ -218547,7 +218569,7 @@ paths:
                         must be made by a platform account on a connected
                         account in order to set an application fee percentage.
                         For more information, see the application fees
-                        [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                        [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                       maximum: 100
                       minimum: 0
                       type: number
@@ -219467,7 +219489,7 @@ paths:
                           connected account in order to set an application fee
                           percentage. For more information, see the application
                           fees
-                          [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                          [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                         maximum: 100
                         minimum: 0
                         type: number
@@ -219604,7 +219626,7 @@ paths:
                           These Tax Rates will set the Subscription's
                           [`default_tax_rates`](https://docs.stripe.com/api/subscriptions/create#create_subscription-default_tax_rates),
                           which means they will be the Invoice's
-                          [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create_invoice-default_tax_rates)
+                          [`default_tax_rates`](https://docs.stripe.com/api/invoices/create#create-default_tax_rates)
                           for any Invoices issued by the Subscription during
                           this Phase.
                       description:
@@ -220960,7 +220982,7 @@ paths:
                     by a platform account on a connected account in order to set
                     an application fee percentage. For more information, see the
                     application fees
-                    [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                    [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                 automatic_tax:
                   description: Automatic tax settings for this subscription.
                   properties:
@@ -223469,7 +223491,7 @@ paths:
                     by a platform account on a connected account in order to set
                     an application fee percentage. For more information, see the
                     application fees
-                    [documentation](https://stripe.com/docs/connect/subscriptions#collecting-fees-on-subscriptions).
+                    [documentation](https://docs.stripe.com/connect/subscriptions#collect-fees).
                 automatic_tax:
                   description: >-
                     Automatic tax settings for this subscription. We recommend
@@ -226238,8 +226260,8 @@ paths:
                       performance_location:
                         description: >-
                           A tax location ID. Depending on the [tax
-                          code](/tax/tax-for-tickets/reference/tax-location-performance),
-                          this is required, optional, or not supported.
+                          code](/tax/tax-codes), this is required, optional, or
+                          not supported.
                         maxLength: 5000
                         type: string
                       product:
@@ -244758,7 +244780,7 @@ paths:
     post:
       description: >-
         <p>Starts advancing a test clock to a specified time in the future.
-        Advancement is done when status changes to <code>Ready</code>.</p>
+        Advancement is done when status changes to <code>ready</code>.</p>
       operationId: PostTestHelpersTestClocksTestClockAdvance
       parameters:
         - description: Unique identifier for the object.
@@ -244790,8 +244812,10 @@ paths:
                     The time to advance the test clock. Must be after the test
                     clock's current frozen time. Cannot be more than two
                     intervals in the future from the shortest subscription in
-                    this test clock. If there are no subscriptions in this test
-                    clock, it cannot be more than two years in the future.
+                    this test clock. If the test clock has no subscriptions,
+                    subscription schedules or other objects that bill on a
+                    recurring interval, it cannot be more than six years (72
+                    months) in the future.
                   format: unix-time
                   minimum: 1
                   type: integer
