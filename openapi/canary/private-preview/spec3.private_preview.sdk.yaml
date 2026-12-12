@@ -9058,8 +9058,8 @@ components:
         type: billing.credit_balance_transaction.created
     billing.credit_grant:
       description: >-
-        A credit grant is an API resource that documents the allocation of some
-        billing credits to a customer.
+        A credit grant is an API resource that documents the allocation of
+        billing credits to a customer you invoice for a metered subscription.
 
 
         Related guide: [Billing
@@ -19649,6 +19649,9 @@ components:
         the Intent.
 
 
+        If unused, the ConfirmationToken expires 12 hours after creation.
+
+
         To learn more about how to use ConfirmationToken, visit the related
         guides:
 
@@ -19667,7 +19670,8 @@ components:
         expires_at:
           description: >-
             Time at which this ConfirmationToken expires and can no longer be
-            used to confirm a PaymentIntent or SetupIntent.
+            used to confirm a PaymentIntent or SetupIntent. If unused, the
+            ConfirmationToken expires 12 hours after creation.
           format: unix-time
           nullable: true
           type: integer
@@ -23835,23 +23839,23 @@ components:
               - description: >-
                   L0 KYC tier is the baseline verification tier that grants the
                   lowest transaction limits and is required before a user can
-                  onramp. Check
-                  https://docs.stripe.com/crypto/onramp/kyc-integration-guide#kyc-tier-comparison
-                  for more detail.
+                  onramp. See the [KYC tier
+                  comparison](https://docs.stripe.com/crypto/onramp/kyc-integration-guide#kyc-tier-comparison)
+                  for more details.
                 value: l0
               - description: >-
                   L1 KYC tier is a mid-level verification tier that unlocks
                   higher transaction limits by collecting additional personal
-                  information beyond L0. Check
-                  https://docs.stripe.com/crypto/onramp/kyc-integration-guide#kyc-tier-comparison
-                  for more detail.
+                  information beyond L0. See the [KYC tier
+                  comparison](https://docs.stripe.com/crypto/onramp/kyc-integration-guide#kyc-tier-comparison)
+                  for more details.
                 value: l1
               - description: >-
                   L2 KYC tier is the highest verification tier, requiring
                   identity document verification, which grants the maximum
-                  purchase limits. Check
-                  https://docs.stripe.com/crypto/onramp/kyc-integration-guide#kyc-tier-comparison
-                  for more detail.
+                  purchase limits. See the [KYC tier
+                  comparison](https://docs.stripe.com/crypto/onramp/kyc-integration-guide#kyc-tier-comparison)
+                  for more details.
                 value: l2
         verification_errors:
           description: List of errors associated with this KYC tier verification.
@@ -41870,7 +41874,7 @@ components:
           description: >-
             The status of the invoice, one of `draft`, `open`, `paid`,
             `uncollectible`, or `void`. [Learn
-            more](https://docs.stripe.com/billing/invoices/workflow#workflow-overview)
+            more](https://docs.stripe.com/invoicing/overview#invoice-statuses)
           enum:
             - draft
             - open
@@ -42661,7 +42665,7 @@ components:
         be accessed in two ways:
 
         1. By expanding the `payments` field on the
-        [Invoice](https://docs.stripe.com/api#invoice) resource.
+        [Invoice](/api/invoices/object#invoice_object-payments) resource.
 
         2. By using the Invoice Payment retrieve and list endpoints.
 
@@ -43457,7 +43461,9 @@ components:
         line_item_policy:
           anyOf:
             - $ref: '#/components/schemas/line_item_policy'
-          description: The policy that controls how individual line items are rendered
+          description: >-
+            Deprecated: use rendering_settings.line_items.hidden_if_zero. The
+            policy that controls how individual line items are rendered
           nullable: true
         livemode:
           description: >-
@@ -43496,8 +43502,8 @@ components:
           type: string
         summary_item_policies:
           description: >-
-            The policies that control how line items are grouped into summary
-            items
+            Deprecated: use rendering_settings.line_items.summary_items. The
+            policies that control how line items are grouped into summary items
           items:
             $ref: '#/components/schemas/summary_item_policy'
           nullable: true
@@ -43758,14 +43764,32 @@ components:
             $ref: '#/components/schemas/invoice_rendering_template_line_item_column'
           nullable: true
           type: array
+        hidden_if_zero:
+          description: >-
+            The saved boolean CEL expression for hiding zero-amount lines. Null
+            when unset.
+          maxLength: 5000
+          nullable: true
+          type: string
+        summary_items:
+          description: The saved summary policies, applied in order. Null when unset.
+          items:
+            $ref: '#/components/schemas/summary_item_policy'
+          nullable: true
+          type: array
       required:
         - columns
+        - hidden_if_zero
+        - summary_items
       title: Invoice line item setting
       type: object
       x-expandableFields:
         - columns
+        - summary_items
       x-stripeMostCommon:
         - columns
+        - hidden_if_zero
+        - summary_items
     invoice_rendering_template_rendering_settings:
       description: ''
       properties:
@@ -44156,9 +44180,7 @@ components:
         Invoices](https://docs.stripe.com/billing/invoices/subscription#adding-upcoming-invoice-items).
       properties:
         amount:
-          description: >-
-            Amount (in the `currency` specified) of the invoice item. This
-            should always be equal to `unit_amount * quantity`.
+          description: Amount (in the `currency` specified) of the invoice item.
           type: integer
         currency:
           description: >-
@@ -45869,7 +45891,7 @@ components:
               - description: >-
                   The design of this card was rejected by Stripe for violating
                   our [partner
-                  guidelines](https://docs.stripe.com/issuing/cards/physical#design-review).
+                  guidelines](https://docs.stripe.com/issuing/cards/physical/create-design#design-review).
                 value: design_rejected
               - description: >-
                   There was an error in fulfilling the card. This reason is only
@@ -51355,9 +51377,9 @@ components:
           description: >-
             Whether a signature is required for card delivery. This feature is
             only supported for US users. Standard shipping service does not
-            support signature on delivery. The default value for standard
-            shipping service is false and for express and priority services is
-            true.
+            support signature on delivery. Defaults to `false` for `standard`,
+            `express`, and `priority` shipping; set it to `true` to require a
+            signature for `express` or `priority` shipments.
           nullable: true
           type: boolean
         service:
@@ -58314,10 +58336,12 @@ components:
             Set of [key-value pairs](https://docs.stripe.com/api/metadata) that
             you can attach to an object. This can be useful for storing
             additional information about the object in a structured format. Note
-            that for line items with `type=subscription`, `metadata` reflects
-            the current metadata from the subscription associated with the line
-            item, unless the invoice line was directly updated with different
-            metadata after creation.
+            that for line items whose `parent.type` is
+            `subscription_item_details` and that weren't generated from an
+            invoice item (`parent.subscription_item_details.invoice_item` is
+            null), `metadata` reflects the current metadata from the
+            subscription associated with the line item, unless the invoice line
+            was directly updated with different metadata after creation.
           type: object
         object:
           description: >-
@@ -59305,6 +59329,8 @@ components:
           $ref: '#/components/schemas/mandate_revolut_pay'
         sepa_debit:
           $ref: '#/components/schemas/mandate_sepa_debit'
+        swish:
+          $ref: '#/components/schemas/mandate_swish'
         toss_pay:
           $ref: '#/components/schemas/mandate_toss_pay'
         twint:
@@ -59351,6 +59377,7 @@ components:
         - rakuten_pay
         - revolut_pay
         - sepa_debit
+        - swish
         - toss_pay
         - twint
         - upi
@@ -59380,6 +59407,7 @@ components:
         - rakuten_pay
         - revolut_pay
         - sepa_debit
+        - swish
         - toss_pay
         - twint
         - type
@@ -59633,6 +59661,12 @@ components:
       x-stripeMostCommon:
         - amount
         - currency
+    mandate_swish:
+      description: ''
+      properties: {}
+      title: mandate_swish
+      type: object
+      x-expandableFields: []
     mandate_toss_pay:
       description: ''
       properties:
@@ -66946,6 +66980,9 @@ components:
             #/components/schemas/payment_intent_next_action_promptpay_display_qr_code
         redirect_to_url:
           $ref: '#/components/schemas/payment_intent_next_action_redirect_to_url'
+        swish_await_authorization:
+          $ref: >-
+            #/components/schemas/payment_intent_next_action_swish_await_authorization
         swish_handle_redirect_or_display_qr_code:
           $ref: >-
             #/components/schemas/payment_intent_next_action_swish_handle_redirect_or_display_qr_code
@@ -67007,6 +67044,7 @@ components:
         - pix_display_qr_code
         - promptpay_display_qr_code
         - redirect_to_url
+        - swish_await_authorization
         - swish_handle_redirect_or_display_qr_code
         - upi_handle_redirect_or_display_qr_code
         - verify_with_microdeposits
@@ -67031,6 +67069,7 @@ components:
         - pix_display_qr_code
         - promptpay_display_qr_code
         - redirect_to_url
+        - swish_await_authorization
         - swish_handle_redirect_or_display_qr_code
         - type
         - upi_handle_redirect_or_display_qr_code
@@ -67727,6 +67766,15 @@ components:
         - url
       x-stripeResource:
         class_name: NextActionRedirectToUrl
+        in_package: ''
+    payment_intent_next_action_swish_await_authorization:
+      description: ''
+      properties: {}
+      title: PaymentIntentNextActionSwishAwaitAuthorization
+      type: object
+      x-expandableFields: []
+      x-stripeResource:
+        class_name: SwishAwaitAuthorization
         in_package: ''
     payment_intent_next_action_swish_handle_redirect_or_display_qr_code:
       description: ''
@@ -74374,6 +74422,8 @@ components:
           $ref: '#/components/schemas/payment_method_details_upi'
         us_bank_account:
           $ref: '#/components/schemas/payment_method_details_us_bank_account'
+        vipps:
+          $ref: '#/components/schemas/payment_method_details_vipps'
         wechat:
           $ref: '#/components/schemas/payment_method_details_wechat'
         wechat_pay:
@@ -74464,6 +74514,7 @@ components:
         - twint
         - upi
         - us_bank_account
+        - vipps
         - wechat
         - wechat_pay
         - wero
@@ -74547,6 +74598,7 @@ components:
         - type
         - upi
         - us_bank_account
+        - vipps
         - wechat
         - wechat_pay
         - wero
@@ -79774,6 +79826,32 @@ components:
         - payment_reference
         - return_code
         - routing_number
+    payment_method_details_payment_record_vipps:
+      description: ''
+      properties:
+        card:
+          anyOf:
+            - $ref: >-
+                #/components/schemas/payments_primitives_payment_records_resource_payment_method_vipps_details_resource_card
+          description: Internal card details
+          nullable: true
+        reference:
+          description: >-
+            The order reference that will be displayed to customers in the Vipps
+            application
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - card
+        - reference
+      title: payment_method_details_payment_record_vipps
+      type: object
+      x-expandableFields:
+        - card
+      x-stripeMostCommon:
+        - card
+        - reference
     payment_method_details_payment_record_wechat_pay:
       description: ''
       properties:
@@ -80475,6 +80553,11 @@ components:
             that this transaction's reader is assigned to.
           maxLength: 5000
           type: string
+        mandate:
+          description: ID of the mandate used for this payment, if any.
+          maxLength: 5000
+          nullable: true
+          type: string
         payment_reference:
           description: Payer bank reference number for the payment
           maxLength: 5000
@@ -80501,6 +80584,7 @@ components:
       x-stripeMostCommon:
         - fingerprint
         - location
+        - mandate
         - payment_reference
         - reader
         - verified_phone_last4
@@ -80653,6 +80737,45 @@ components:
         - mandate
         - payment_reference
         - routing_number
+    payment_method_details_vipps:
+      description: ''
+      properties:
+        card:
+          anyOf:
+            - $ref: '#/components/schemas/vipps_internal_card'
+          description: Internal card details
+          nullable: true
+        mandate:
+          description: >-
+            ID of the multi-use Mandate created by, or used to make, this Vipps
+            payment.
+          maxLength: 5000
+          type: string
+        multicapture:
+          anyOf:
+            - $ref: '#/components/schemas/vipps_multicapture'
+          description: Information about the multicapture capability of the payment method.
+          nullable: true
+        reference:
+          description: >-
+            The order reference that will be displayed to customers in the Vipps
+            application
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - card
+        - reference
+      title: payment_method_details_vipps
+      type: object
+      x-expandableFields:
+        - card
+        - multicapture
+      x-stripeMostCommon:
+        - card
+        - mandate
+        - multicapture
+        - reference
     payment_method_details_wechat:
       description: ''
       properties: {}
@@ -89311,6 +89434,13 @@ components:
           maxLength: 5000
           nullable: true
           type: string
+        mcc:
+          description: >-
+            The merchant category code (MCC) for this payment attempt, as a
+            four-digit string. For example, `5812`.
+          maxLength: 5000
+          nullable: true
+          type: string
         moto:
           description: True if this payment was marked as MOTO and out of scope for SCA.
           nullable: true
@@ -89429,6 +89559,7 @@ components:
         - installments
         - issuer
         - last4
+        - mcc
         - moto
         - network
         - network_advice_code
@@ -90012,6 +90143,8 @@ components:
         us_bank_account:
           $ref: >-
             #/components/schemas/payment_method_details_payment_record_us_bank_account
+        vipps:
+          $ref: '#/components/schemas/payment_method_details_payment_record_vipps'
         wechat:
           $ref: '#/components/schemas/payment_method_details_wechat'
         wechat_pay:
@@ -90108,6 +90241,7 @@ components:
         - twint
         - upi
         - us_bank_account
+        - vipps
         - wechat
         - wechat_pay
         - wero
@@ -90195,6 +90329,7 @@ components:
         - type
         - upi
         - us_bank_account
+        - vipps
         - wechat
         - wechat_pay
         - wero
@@ -90423,6 +90558,48 @@ components:
         - exp_month
         - exp_year
         - funding
+        - last4
+    payments_primitives_payment_records_resource_payment_method_vipps_details_resource_card:
+      description: ''
+      properties:
+        brand:
+          description: Brand of the card used in the transaction
+          maxLength: 5000
+          nullable: true
+          type: string
+        country:
+          description: Two-letter ISO code representing the country of the card
+          maxLength: 5000
+          nullable: true
+          type: string
+        exp_month:
+          description: Two digit number representing the card's expiration month
+          nullable: true
+          type: integer
+        exp_year:
+          description: Two digit number representing the card's expiration year
+          nullable: true
+          type: integer
+        last4:
+          description: The last 4 digits of the card
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - brand
+        - country
+        - exp_month
+        - exp_year
+        - last4
+      title: >-
+        PaymentsPrimitivesPaymentRecordsResourcePaymentMethodVippsDetailsResourceCard
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - brand
+        - country
+        - exp_month
+        - exp_year
         - last4
     payments_primitives_payment_records_resource_processor_details:
       description: Processor information associated with this payment.
@@ -96916,7 +97093,7 @@ components:
           description: >-
             The status of the invoice, one of `draft`, `open`, `paid`,
             `uncollectible`, or `void`. [Learn
-            more](https://docs.stripe.com/billing/invoices/workflow#workflow-overview)
+            more](https://docs.stripe.com/invoicing/overview#invoice-statuses)
           enum:
             - draft
             - open
@@ -104624,6 +104801,8 @@ components:
         stripe_balance:
           $ref: >-
             #/components/schemas/setup_attempt_payment_method_details_stripe_balance
+        swish:
+          $ref: '#/components/schemas/setup_attempt_payment_method_details_swish'
         toss_pay:
           $ref: '#/components/schemas/setup_attempt_payment_method_details_toss_pay'
         twint:
@@ -104682,6 +104861,7 @@ components:
         - sepa_debit
         - sofort
         - stripe_balance
+        - swish
         - toss_pay
         - twint
         - upi
@@ -104722,6 +104902,7 @@ components:
         - sepa_debit
         - sofort
         - stripe_balance
+        - swish
         - toss_pay
         - twint
         - type
@@ -105477,6 +105658,12 @@ components:
       title: setup_attempt_payment_method_details_stripe_balance
       type: object
       x-expandableFields: []
+    setup_attempt_payment_method_details_swish:
+      description: ''
+      properties: {}
+      title: setup_attempt_payment_method_details_swish
+      type: object
+      x-expandableFields: []
     setup_attempt_payment_method_details_toss_pay:
       description: ''
       properties:
@@ -106219,6 +106406,12 @@ components:
           $ref: '#/components/schemas/setup_intent_next_action_pix_display_qr_code'
         redirect_to_url:
           $ref: '#/components/schemas/setup_intent_next_action_redirect_to_url'
+        swish_await_authorization:
+          $ref: >-
+            #/components/schemas/payment_intent_next_action_swish_await_authorization
+        swish_handle_redirect_or_display_qr_code:
+          $ref: >-
+            #/components/schemas/payment_intent_next_action_swish_handle_redirect_or_display_qr_code
         type:
           description: >-
             Type of the next action to perform. Refer to the other child
@@ -106254,6 +106447,8 @@ components:
         - cashapp_handle_redirect_or_display_qr_code
         - pix_display_qr_code
         - redirect_to_url
+        - swish_await_authorization
+        - swish_handle_redirect_or_display_qr_code
         - upi_handle_redirect_or_display_qr_code
         - verify_with_microdeposits
         - wechat_pay_handle_app_redirect
@@ -106262,6 +106457,8 @@ components:
         - cashapp_handle_redirect_or_display_qr_code
         - pix_display_qr_code
         - redirect_to_url
+        - swish_await_authorization
+        - swish_handle_redirect_or_display_qr_code
         - type
         - upi_handle_redirect_or_display_qr_code
         - use_stripe_sdk
@@ -115748,7 +115945,7 @@ components:
 
 
         Related guide: [Calculate tax in your custom payment
-        flow](https://docs.stripe.com/tax/custom#tax-transaction)
+        flow](https://docs.stripe.com/tax/payment-intent/custom#tax-transaction)
       properties:
         created:
           description: >-
@@ -118897,7 +119094,7 @@ components:
         transaction:
           description: >-
             The [Tax
-            Transaction](https://docs.stripe.com/api/tax/transaction/object)
+            Transaction](https://docs.stripe.com/api/tax/transactions/object)
           maxLength: 5000
           type: string
       required:
@@ -119540,9 +119737,10 @@ components:
           type: number
         rate_type:
           description: >-
-            Indicates the type of tax rate applied to the taxable amount. This
-            value can be `null` when no tax applies to the location. This field
-            is only present for TaxRates created by Stripe Tax.
+            Indicates the type of tax rate applied to the taxable amount. For
+            tax rates created by Stripe Tax, this value can be `null` when no
+            tax applies to the location. For all other tax rates, the value is
+            always `percentage`.
           enum:
             - flat_amount
             - percentage
@@ -120443,285 +120641,6 @@ components:
       x-stripeResource:
         class_name: ConnectionToken
         in_package: Terminal
-    terminal.deploy_plan:
-      description: >-
-        A DeployPlan includes deployment instructions and to-be-deployed assets
-        for a given deploy group.
-      properties:
-        activated_rollout_stages:
-          description: >-
-            List of activated rollout stages and device counts. For
-            non-progressive plans, `rollout_percent` defaults to `100` and
-            device counts default to `0`. `0` means the count is unavailable,
-            not that no devices checked for or received updates. To see device
-            counts by stage for your next deployment, create a new plan with
-            progressive rollout.
-          items:
-            $ref: >-
-              #/components/schemas/terminal_deploy_plan_deploy_plan_resource_rollout_stage_info
-          type: array
-        created:
-          description: >-
-            Time at which the object was created. Measured in seconds since the
-            Unix epoch.
-          format: unix-time
-          type: integer
-        current_rollout_stage:
-          $ref: >-
-            #/components/schemas/terminal_deploy_plan_deploy_plan_resource_rollout_stage_info
-        description:
-          description: Detailed explanation about changes brought by this deploy plan
-          maxLength: 5000
-          nullable: true
-          type: string
-        device_asset_versions_to_install:
-          description: A list of IDs of DeviceAssetVersion objects to install.
-          items:
-            maxLength: 5000
-            type: string
-          type: array
-        device_assets_to_uninstall:
-          description: >-
-            A list of IDs of DeviceAsset objects to uninstall. Any version of
-            this asset will be uninstalled.
-          items:
-            maxLength: 5000
-            type: string
-          type: array
-        device_deploy_group:
-          description: The ID of DeviceDeployGroup this deploy plan points to
-          maxLength: 5000
-          type: string
-        id:
-          description: Unique identifier for the object.
-          maxLength: 5000
-          type: string
-        install_deploy_statuses:
-          description: >-
-            Aggregate installation status for each DeviceAssetVersion in this
-            deploy plan. Defaults to an empty array when stats are unavailable.
-          items:
-            $ref: >-
-              #/components/schemas/terminal_deploy_plan_deploy_plan_resource_installation_status
-          type: array
-        livemode:
-          description: >-
-            If the object exists in live mode, the value is `true`. Otherwise,
-            the value is `false`, including for objects in a sandbox.
-          type: boolean
-        mandatory_update_configuration:
-          $ref: >-
-            #/components/schemas/terminal_deploy_plan_deploy_plan_resource_mandatory_update_configuration_v2
-        name:
-          description: Brief explanation about changes brought by this deploy plan
-          maxLength: 5000
-          type: string
-        object:
-          description: >-
-            String representing the object's type. Objects of the same type
-            share the same value.
-          enum:
-            - terminal.deploy_plan
-          type: string
-        preferred_device_assets:
-          $ref: '#/components/schemas/terminal_preferred_device_assets_v2'
-        rollout_percentages:
-          description: List of stages in percentages which deploy plan should follow
-          items:
-            type: integer
-          type: array
-        status:
-          description: The current status of the deploy plan.
-          enum:
-            - active
-            - canceled
-            - completed
-            - paused
-            - submitted
-          type: string
-        total_device_count:
-          description: >-
-            Total device count affected by this deploy plan. Defaults to 0 when
-            stats are unavailable.
-          type: integer
-        uninstall_deploy_statuses:
-          description: >-
-            Aggregate uninstallation status for each DeviceAsset in this deploy
-            plan. Defaults to an empty array when stats are unavailable.
-          items:
-            $ref: >-
-              #/components/schemas/terminal_deploy_plan_deploy_plan_resource_uninstallation_status
-          type: array
-      required:
-        - activated_rollout_stages
-        - created
-        - description
-        - device_asset_versions_to_install
-        - device_assets_to_uninstall
-        - device_deploy_group
-        - id
-        - install_deploy_statuses
-        - livemode
-        - mandatory_update_configuration
-        - name
-        - object
-        - preferred_device_assets
-        - rollout_percentages
-        - status
-        - total_device_count
-        - uninstall_deploy_statuses
-      title: DeployPlan
-      type: object
-      x-expandableFields:
-        - activated_rollout_stages
-        - current_rollout_stage
-        - install_deploy_statuses
-        - mandatory_update_configuration
-        - preferred_device_assets
-        - uninstall_deploy_statuses
-      x-resourceId: terminal.deploy_plan
-      x-stableId: terminal_deploy_plan
-      x-stripeMostCommon:
-        - activated_rollout_stages
-        - created
-        - current_rollout_stage
-        - description
-        - device_asset_versions_to_install
-        - device_assets_to_uninstall
-        - device_deploy_group
-        - id
-        - install_deploy_statuses
-        - livemode
-        - mandatory_update_configuration
-        - name
-        - object
-        - preferred_device_assets
-        - rollout_percentages
-        - status
-        - total_device_count
-        - uninstall_deploy_statuses
-      x-stripeOperations: []
-      x-stripeResource:
-        class_name: DeployPlan
-        has_collection_class: true
-        in_package: Terminal
-    terminal.device_asset_version:
-      description: A DeviceAssetVersion defines a unique version of a DeviceAsset.
-      properties:
-        android_apk:
-          $ref: >-
-            #/components/schemas/terminal_device_asset_version_device_asset_version_resource_android_apk
-        compatible_device_types:
-          description: List of compatible device types for this object
-          items:
-            enum:
-              - stripe_s700
-              - stripe_s700_devkit
-              - stripe_s710
-              - stripe_s710_devkit
-              - stripe_t600
-              - stripe_t600_devkit
-              - verifone_ux700
-              - verifone_ux700_devkit
-              - verifone_v660p
-              - verifone_v660p_devkit
-            type: string
-            x-stripeBypassValidation: true
-          type: array
-        created:
-          description: >-
-            Time at which the object was created. Measured in seconds since the
-            Unix epoch.
-          format: unix-time
-          type: integer
-        device_asset:
-          description: ID of this object's DeviceAsset
-          maxLength: 5000
-          type: string
-        file:
-          description: >-
-            ID of the File containing the APK used to create this
-            DeviceAssetVersion.
-          maxLength: 5000
-          nullable: true
-          type: string
-        id:
-          description: Unique identifier for the object.
-          maxLength: 5000
-          type: string
-        livemode:
-          description: >-
-            If the object exists in live mode, the value is `true`. Otherwise,
-            the value is `false`, including for objects in a sandbox.
-          type: boolean
-        object:
-          description: >-
-            String representing the object's type. Objects of the same type
-            share the same value.
-          enum:
-            - terminal.device_asset_version
-          type: string
-        status:
-          description: The status of this device asset version.
-          enum:
-            - approved
-            - archived
-            - awaiting_review
-            - rejected
-          type: string
-          x-stripeBypassValidation: true
-          x-stripeEnum:
-            kind: open
-            values:
-              - description: The device asset version is approved.
-                value: approved
-              - description: The device asset version is archived.
-                value: archived
-              - description: The device asset version is awaiting review.
-                value: awaiting_review
-              - description: The device asset version is rejected.
-                value: rejected
-        type:
-          description: The asset type of the File object used when creating this object
-          enum:
-            - android_apk
-          type: string
-          x-stripeEnum:
-            kind: open
-            values:
-              - description: The device asset is an Android APK application package.
-                value: android_apk
-      required:
-        - compatible_device_types
-        - created
-        - device_asset
-        - file
-        - id
-        - livemode
-        - object
-        - type
-      title: DeviceAssetVersion
-      type: object
-      x-expandableFields:
-        - android_apk
-      x-resourceId: terminal.device_asset_version
-      x-stableId: terminal_device_asset_version
-      x-stripeMostCommon:
-        - android_apk
-        - compatible_device_types
-        - created
-        - device_asset
-        - file
-        - id
-        - livemode
-        - object
-        - status
-        - type
-      x-stripeOperations: []
-      x-stripeResource:
-        class_name: DeviceAssetVersion
-        has_collection_class: true
-        in_package: Terminal
     terminal.device_asset_version.app_review_approved:
       description: Occurs whenever a device asset version has been reviewed and approved.
       properties:
@@ -121029,6 +120948,8 @@ components:
         - action
         - deployment_details
         - device_deploy_group
+        - device_health
+        - device_health_details
         - device_sw_version
         - device_type
         - id
@@ -121049,6 +120970,7 @@ components:
         - action
         - deployment_details
         - device_deploy_group
+        - device_health_details
         - location
         - software
       x-resourceId: terminal.reader
@@ -122447,6 +122369,27 @@ components:
       x-stripeMostCommon:
         - completion_status
         - latest_deploy_plan
+    terminal_reader_reader_resource_device_health_detail:
+      description: ''
+      properties:
+        type:
+          description: The type of condition affecting the reader's device health.
+          enum:
+            - unrecoverable_tamper
+          type: string
+          x-stripeBypassValidation: true
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: The reader reported an unrecoverable tamper condition.
+                value: unrecoverable_tamper
+      required:
+        - type
+      title: DeviceHealthDetail
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - type
     terminal_reader_reader_resource_email:
       description: Information about a email being collected using a reader
       properties:
@@ -130399,6 +130342,64 @@ components:
       x-expandableFields: []
       x-stripeMostCommon:
         - status
+    vipps_internal_card:
+      description: ''
+      properties:
+        brand:
+          description: Brand of the card used in the transaction
+          maxLength: 5000
+          nullable: true
+          type: string
+        country:
+          description: Two-letter ISO code representing the country of the card
+          maxLength: 5000
+          nullable: true
+          type: string
+        exp_month:
+          description: Two digit number representing the card's expiration month
+          nullable: true
+          type: integer
+        exp_year:
+          description: Two digit number representing the card's expiration year
+          nullable: true
+          type: integer
+        last4:
+          description: The last 4 digits of the card
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - brand
+        - country
+        - exp_month
+        - exp_year
+        - last4
+      title: vipps_internal_card
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - brand
+        - country
+        - exp_month
+        - exp_year
+        - last4
+    vipps_multicapture:
+      description: ''
+      properties:
+        status:
+          description: >-
+            Indicates whether multicapture is supported. Can be `available` or
+            `unavailable`.
+          maxLength: 5000
+          nullable: true
+          type: string
+      required:
+        - status
+      title: vipps_multicapture
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - status
     webhook_endpoint:
       description: >-
         You can configure [webhook endpoints](https://docs.stripe.com/webhooks/)
@@ -130542,6 +130543,123 @@ components:
         class_name: WebhookEndpoint
         has_collection_class: true
         in_package: ''
+    terminal.device_asset_version:
+      description: A DeviceAssetVersion defines a unique version of a DeviceAsset.
+      properties:
+        android_apk:
+          $ref: >-
+            #/components/schemas/terminal_device_asset_version_device_asset_version_resource_android_apk
+        compatible_device_types:
+          description: List of compatible device types for this object
+          items:
+            enum:
+              - stripe_s700
+              - stripe_s700_devkit
+              - stripe_s710
+              - stripe_s710_devkit
+              - stripe_t600
+              - stripe_t600_devkit
+              - verifone_ux700
+              - verifone_ux700_devkit
+              - verifone_v660p
+              - verifone_v660p_devkit
+            type: string
+            x-stripeBypassValidation: true
+          type: array
+        created:
+          description: >-
+            Time at which the object was created. Measured in seconds since the
+            Unix epoch.
+          format: unix-time
+          type: integer
+        device_asset:
+          description: ID of this object's DeviceAsset
+          maxLength: 5000
+          type: string
+        file:
+          description: >-
+            ID of the File containing the APK used to create this
+            DeviceAssetVersion.
+          maxLength: 5000
+          nullable: true
+          type: string
+        id:
+          description: Unique identifier for the object.
+          maxLength: 5000
+          type: string
+        livemode:
+          description: >-
+            If the object exists in live mode, the value is `true`. Otherwise,
+            the value is `false`, including for objects in a sandbox.
+          type: boolean
+        object:
+          description: >-
+            String representing the object's type. Objects of the same type
+            share the same value.
+          enum:
+            - terminal.device_asset_version
+          type: string
+        status:
+          description: The status of this device asset version.
+          enum:
+            - approved
+            - archived
+            - awaiting_review
+            - rejected
+          type: string
+          x-stripeBypassValidation: true
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: The device asset version is approved.
+                value: approved
+              - description: The device asset version is archived.
+                value: archived
+              - description: The device asset version is awaiting review.
+                value: awaiting_review
+              - description: The device asset version is rejected.
+                value: rejected
+        type:
+          description: The asset type of the File object used when creating this object
+          enum:
+            - android_apk
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: The device asset is an Android APK application package.
+                value: android_apk
+      required:
+        - compatible_device_types
+        - created
+        - device_asset
+        - file
+        - id
+        - livemode
+        - object
+        - status
+        - type
+      title: DeviceAssetVersion
+      type: object
+      x-expandableFields:
+        - android_apk
+      x-resourceId: terminal.device_asset_version
+      x-stableId: terminal_device_asset_version
+      x-stripeMostCommon:
+        - android_apk
+        - compatible_device_types
+        - created
+        - device_asset
+        - file
+        - id
+        - livemode
+        - object
+        - status
+        - type
+      x-stripeResource:
+        class_name: DeviceAssetVersion
+        has_collection_class: true
+        in_package: Terminal
   securitySchemes:
     basicAuth:
       description: >-
@@ -130567,7 +130685,7 @@ info:
   termsOfService: https://stripe.com/us/terms/
   title: Stripe API
   version: >-
-    2026-12-02.preview; embedded_connect_beta=v2;
+    2026-12-16.preview; embedded_connect_beta=v2;
     server_side_confirmation_beta=v1; orders_beta=v4; unified_accounts_beta=v1;
     terminal_collect_inputs_beta=v2; terminal_collect_confirm_beta=v1;
     retrieve_tax_forms_beta=v1; checkout_server_update_beta=v1;
@@ -134668,6 +134786,7 @@ paths:
                     - legacy_payments
                     - link_payments
                     - loans
+                    - mastercard_payfac_payments
                     - maya_payments
                     - mb_way_payments
                     - merchant_outbound_transfers_external_account
@@ -139171,6 +139290,7 @@ paths:
                     - legacy_payments
                     - link_payments
                     - loans
+                    - mastercard_payfac_payments
                     - maya_payments
                     - mb_way_payments
                     - merchant_outbound_transfers_external_account
@@ -154530,7 +154650,8 @@ paths:
         passed. Any parameters not provided will be left unchanged.</p>
       operationId: PostChargesCharge
       parameters:
-        - in: path
+        - description: Unique identifier for the object.
+          in: path
           name: charge
           required: true
           schema:
@@ -190384,8 +190505,10 @@ paths:
                   type: array
                 line_item_policy:
                   description: >-
-                    Controls how individual line items are displayed on the
-                    invoice, visible to customers.
+                    Deprecated: use
+                    rendering_settings.line_items.hidden_if_zero. Controls how
+                    individual line items are displayed on the invoice, visible
+                    to customers.
                   properties:
                     display:
                       description: >-
@@ -190598,10 +190721,60 @@ paths:
                               - visibility
                           maxItems: 10
                           type: array
+                        hidden_if_zero:
+                          description: >-
+                            A boolean CEL expression. Hide a line when its
+                            amount is zero and the expression is true. Maximum
+                            1,024 characters.
+                          maxLength: 5000
+                          type: string
+                        summary_items:
+                          description: >-
+                            Summary policies applied in order to ungrouped
+                            lines. At most ten entries.
+                          items:
+                            properties:
+                              display_items:
+                                description: >-
+                                  Controls how each summary group is rendered on
+                                  the invoice. `all` displays the summary line
+                                  item, its constituent line items, and a group
+                                  subtotal. `none` displays only the summary
+                                  line item. Defaults to `all`.
+                                enum:
+                                  - all
+                                  - none
+                                type: string
+                              filter:
+                                description: >-
+                                  A CEL expression that takes a line item and
+                                  returns a boolean indicating whether to
+                                  include it in this grouping policy. If
+                                  omitted, includes all ungrouped line items.
+                                maxLength: 5000
+                                type: string
+                              group_by:
+                                description: >-
+                                  A CEL expression that takes a line item and
+                                  returns a string. Line items with the same
+                                  result are grouped into a summary item, using
+                                  that result as its group title.
+                                maxLength: 5000
+                                type: string
+                            title: summary_item_policy_param
+                            type: object
+                            x-stripeMostCommon:
+                              - display_items
+                              - filter
+                              - group_by
+                          maxItems: 10
+                          type: array
                       title: line_items_settings
                       type: object
                       x-stripeMostCommon:
                         - columns
+                        - hidden_if_zero
+                        - summary_items
                   title: rendering_settings
                   type: object
                   x-stripeMostCommon:
@@ -190611,6 +190784,7 @@ paths:
                     - refund_pdf
                 summary_item_policies:
                   description: >-
+                    Deprecated: use rendering_settings.line_items.summary_items.
                     Controls the grouping of line items into summary items which
                     are displayed on the invoice, visible to customers. The
                     policies are applied in order - only ungrouped line items
@@ -190791,8 +190965,10 @@ paths:
                         - ''
                       type: string
                   description: >-
-                    Controls how individual line items are displayed on the
-                    invoice, visible to customers.
+                    Deprecated: use
+                    rendering_settings.line_items.hidden_if_zero. Controls how
+                    individual line items are displayed on the invoice, visible
+                    to customers.
                 metadata:
                   anyOf:
                     - additionalProperties:
@@ -190909,117 +191085,175 @@ paths:
                       x-stripeMostCommon:
                         - blocks
                     line_items:
-                      description: Rendering settings for invoice line items.
-                      properties:
-                        columns:
-                          anyOf:
-                            - items:
-                                properties:
-                                  custom_plain_text_cel:
-                                    description: >-
-                                      Configuration for a custom column.
-                                      Rejected for standard columns.
+                      anyOf:
+                        - properties:
+                            columns:
+                              anyOf:
+                                - items:
                                     properties:
-                                      cel_expression:
+                                      custom_plain_text_cel:
                                         description: >-
-                                          A CEL expression that takes an invoice
-                                          line item and returns a string. Maximum
-                                          1,024 characters. Required for a new
-                                          custom column; omission preserves an
-                                          existing column's expression.
-                                        maxLength: 5000
+                                          Configuration for a custom column.
+                                          Rejected for standard columns.
+                                        properties:
+                                          cel_expression:
+                                            description: >-
+                                              A CEL expression that takes an invoice
+                                              line item and returns a string. Maximum
+                                              1,024 characters. Required for a new
+                                              custom column; omission preserves an
+                                              existing column's expression.
+                                            maxLength: 5000
+                                            type: string
+                                        title: >-
+                                          update_custom_line_item_column_configuration
+                                        type: object
+                                        x-stripeMostCommon:
+                                          - cel_expression
+                                      key:
+                                        description: >-
+                                          A unique key within this template's
+                                          columns. Generated when omitted. Maximum
+                                          100 ASCII letters, digits, underscores,
+                                          or hyphens.
+                                        maxLength: 100
                                         type: string
-                                    title: >-
-                                      update_custom_line_item_column_configuration
+                                      label:
+                                        anyOf:
+                                          - maxLength: 40
+                                            type: string
+                                          - enum:
+                                              - ''
+                                            type: string
+                                        description: >-
+                                          The column heading. Standard columns use
+                                          the localized default heading when
+                                          empty. Omission preserves an existing
+                                          column's label. Custom columns require a
+                                          nonempty label.
+                                      type:
+                                        description: >-
+                                          The column type. Required for a new key;
+                                          immutable for an existing key. Omit to
+                                          retain the existing type.
+                                        enum:
+                                          - amount
+                                          - custom_plain_text_cel
+                                          - description
+                                          - quantity
+                                          - tax
+                                          - unit_price
+                                        type: string
+                                        x-stripeEnum:
+                                          kind: open
+                                          values:
+                                            - value: amount
+                                            - value: custom_plain_text_cel
+                                            - value: description
+                                            - value: quantity
+                                            - value: tax
+                                            - value: unit_price
+                                      visibility:
+                                        description: >-
+                                          Tax defaults to auto, following invoice
+                                          tax-display rules, and can be overridden
+                                          with visible or hidden. Other columns
+                                          default to visible and support visible
+                                          or hidden. Omission preserves an
+                                          existing column's visibility.
+                                        enum:
+                                          - auto
+                                          - hidden
+                                          - visible
+                                        type: string
+                                        x-stripeEnum:
+                                          kind: open
+                                          values:
+                                            - value: auto
+                                            - value: hidden
+                                            - value: visible
+                                    title: invoice_line_item_column_update_param
                                     type: object
                                     x-stripeMostCommon:
-                                      - cel_expression
-                                  key:
-                                    description: >-
-                                      A unique key within this template's
-                                      columns. Generated when omitted. Maximum
-                                      100 ASCII letters, digits, underscores, or
-                                      hyphens.
-                                    maxLength: 100
-                                    type: string
-                                  label:
-                                    anyOf:
-                                      - maxLength: 40
-                                        type: string
-                                      - enum:
-                                          - ''
-                                        type: string
-                                    description: >-
-                                      The column heading. Standard columns use
-                                      the localized default heading when empty.
-                                      Omission preserves an existing column's
-                                      label. Custom columns require a nonempty
-                                      label.
-                                  type:
-                                    description: >-
-                                      The column type. Required for a new key;
-                                      immutable for an existing key. Omit to
-                                      retain the existing type.
-                                    enum:
-                                      - amount
                                       - custom_plain_text_cel
-                                      - description
-                                      - quantity
-                                      - tax
-                                      - unit_price
-                                    type: string
-                                    x-stripeEnum:
-                                      kind: open
-                                      values:
-                                        - value: amount
-                                        - value: custom_plain_text_cel
-                                        - value: description
-                                        - value: quantity
-                                        - value: tax
-                                        - value: unit_price
-                                  visibility:
-                                    description: >-
-                                      Tax defaults to auto, following invoice
-                                      tax-display rules, and can be overridden
-                                      with visible or hidden. Other columns
-                                      default to visible and support visible or
-                                      hidden. Omission preserves an existing
-                                      column's visibility.
-                                    enum:
-                                      - auto
-                                      - hidden
-                                      - visible
-                                    type: string
-                                    x-stripeEnum:
-                                      kind: open
-                                      values:
-                                        - value: auto
-                                        - value: hidden
-                                        - value: visible
-                                title: invoice_line_item_column_update_param
-                                type: object
-                                x-stripeMostCommon:
-                                  - custom_plain_text_cel
-                                  - key
-                                  - label
-                                  - type
-                                  - visibility
-                              maxItems: 10
-                              type: array
-                            - enum:
-                                - ''
+                                      - key
+                                      - label
+                                      - type
+                                      - visibility
+                                  maxItems: 10
+                                  type: array
+                                - enum:
+                                    - ''
+                                  type: string
+                              description: >-
+                                The complete ordered column list, up to ten
+                                columns including description, quantity,
+                                unit_price, tax, and amount exactly once each.
+                                Match existing columns by key; omitted custom
+                                columns are removed. Omit to preserve settings,
+                                or pass an empty string to restore the default
+                                table. Empty lists are rejected.
+                            hidden_if_zero:
+                              description: >-
+                                A boolean CEL expression. Hide a line when its
+                                amount is zero and the expression is true.
+                                Maximum 1,024 characters. Omit to preserve; send
+                                an empty string to clear.
+                              maxLength: 5000
                               type: string
-                          description: >-
-                            The complete ordered column list, up to ten columns
-                            including description, quantity, unit_price, tax,
-                            and amount exactly once each. Match existing columns
-                            by key; omitted custom columns are removed. Omit to
-                            preserve settings, or pass an empty string to
-                            restore the default table. Empty lists are rejected.
-                      title: update_line_items_settings
-                      type: object
-                      x-stripeMostCommon:
-                        - columns
+                            summary_items:
+                              anyOf:
+                                - items:
+                                    properties:
+                                      display_items:
+                                        description: >-
+                                          Display underlying lines with all, or
+                                          only the summary with none. Defaults to
+                                          all. Send an empty string to clear.
+                                        enum:
+                                          - ''
+                                          - all
+                                          - none
+                                        type: string
+                                      filter:
+                                        description: >-
+                                          A boolean CEL expression selecting
+                                          eligible lines. Send an empty string to
+                                          clear. Maximum 1,024 characters.
+                                        maxLength: 5000
+                                        type: string
+                                      group_by:
+                                        description: >-
+                                          A string CEL expression defining group
+                                          titles. Send an empty string to clear.
+                                          Maximum 1,024 characters.
+                                        maxLength: 5000
+                                        type: string
+                                    title: summary_item
+                                    type: object
+                                    x-stripeMostCommon:
+                                      - display_items
+                                      - filter
+                                      - group_by
+                                  maxItems: 10
+                                  type: array
+                                - enum:
+                                    - ''
+                                  type: string
+                              description: >-
+                                Summary policies applied in order to ungrouped
+                                lines. At most ten entries. Omit to preserve;
+                                send an empty string to remove all policies.
+                          title: update_line_items_settings
+                          type: object
+                          x-stripeMostCommon:
+                            - columns
+                            - hidden_if_zero
+                            - summary_items
+                        - enum:
+                            - ''
+                          type: string
+                      description: Rendering settings for invoice line items.
                   title: update_rendering_settings
                   type: object
                   x-stripeMostCommon:
@@ -191070,6 +191304,7 @@ paths:
                         - ''
                       type: string
                   description: >-
+                    Deprecated: use rendering_settings.line_items.summary_items.
                     Controls the grouping of line items into summary items which
                     are displayed on the invoice, visible to customers. The
                     policies are applied in order - only ungrouped line items
@@ -192455,7 +192690,7 @@ paths:
         - description: >-
             The status of the invoice, one of `draft`, `open`, `paid`,
             `uncollectible`, or `void`. [Learn
-            more](https://docs.stripe.com/billing/invoices/workflow#workflow-overview)
+            more](https://docs.stripe.com/invoicing/overview#invoice-statuses)
           in: query
           name: status
           required: false
@@ -200044,7 +200279,7 @@ paths:
     post:
       description: >-
         <p>Draft invoices are fully editable. Once an invoice is <a
-        href="/docs/billing/invoices/workflow#finalized">finalized</a>,
+        href="/docs/invoicing/integration/workflow-transitions#finalized">finalized</a>,
 
         you can no longer change most of its details, including monetary values
         and <code>collection_method</code>. For most invoices,
@@ -202596,7 +202831,7 @@ paths:
                           This can be useful if you calculate taxes on your own
                           or use a third-party to calculate them. You cannot set
                           tax amounts if any line item has
-                          [tax_rates](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-tax_rates)
+                          [tax_rates](/api/invoice-line-item/bulk#bulk_add_lines-lines-tax_rates)
                           or if the invoice has
                           [default_tax_rates](https://docs.stripe.com/api/invoices/object#invoice_object-default_tax_rates)
                           or uses [automatic
@@ -203246,13 +203481,16 @@ paths:
                     additional information about the object in a structured
                     format. Individual keys can be unset by posting an empty
                     value to them. All keys can be unset by posting an empty
-                    value to `metadata`. For
-                    [type=subscription](/api/invoices/line_item) line items, the
-                    incoming metadata specified on the request is directly used
-                    to set this value, in contrast to
-                    [type=invoiceitem](/api/invoices/line_item) line items,
-                    where any existing metadata on the invoice line is merged
-                    with the incoming data.
+                    value to `metadata`. For line items whose
+                    [parent.type](/api/invoice-line-item/object#invoice_line_item_object-parent-type)
+                    is `subscription_item_details` and that weren't generated
+                    from an invoice item, the incoming metadata specified on the
+                    request is directly used to set this value, in contrast to
+                    line items generated from an invoice item (`parent.type` is
+                    `invoice_item_details`, or
+                    `parent.subscription_item_details.invoice_item` is set, as
+                    for prorations), where any existing metadata on the invoice
+                    line is merged with the incoming data.
                 period:
                   description: >-
                     The period associated with this invoice item. When set to
@@ -203772,7 +204010,7 @@ paths:
                     be useful if you calculate taxes on your own or use a
                     third-party to calculate them. You cannot set tax amounts if
                     any line item has
-                    [tax_rates](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-tax_rates)
+                    [tax_rates](/api/invoice-line-item/bulk#bulk_add_lines-lines-tax_rates)
                     or if the invoice has
                     [default_tax_rates](https://docs.stripe.com/api/invoices/object#invoice_object-default_tax_rates)
                     or uses [automatic
@@ -204186,13 +204424,7 @@ paths:
                     additional information about the object in a structured
                     format. Individual keys can be unset by posting an empty
                     value to them. All keys can be unset by posting an empty
-                    value to `metadata`. For
-                    [type=subscription](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-type)
-                    line items, the incoming metadata specified on the request
-                    is directly used to set this value, in contrast to
-                    [type=invoiceitem](api/invoices/line_item#invoice_line_item_object-type)
-                    line items, where any existing metadata on the invoice line
-                    is merged with the incoming data.
+                    value to `metadata`.
                 lines:
                   description: The line items to update.
                   items:
@@ -204344,14 +204576,17 @@ paths:
                           storing additional information about the object in a
                           structured format. Individual keys can be unset by
                           posting an empty value to them. All keys can be unset
-                          by posting an empty value to `metadata`. For
-                          [type=subscription](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-type)
-                          line items, the incoming metadata specified on the
-                          request is directly used to set this value, in
-                          contrast to
-                          [type=invoiceitem](api/invoices/line_item#invoice_line_item_object-type)
-                          line items, where any existing metadata on the invoice
-                          line is merged with the incoming data.
+                          by posting an empty value to `metadata`. For line
+                          items whose
+                          [parent.type](/api/invoice-line-item/object#invoice_line_item_object-parent-type)
+                          is `subscription_item_details` and that weren't
+                          generated from an invoice item, the incoming metadata
+                          specified on the request is directly used to set this
+                          value, in contrast to line items generated from an
+                          invoice item (`parent.type` is `invoice_item_details`,
+                          or `parent.subscription_item_details.invoice_item` is
+                          set, as for prorations), where any existing metadata
+                          on the invoice line is merged with the incoming data.
                       period:
                         description: >-
                           The period associated with this invoice item. When set
@@ -204887,7 +205122,7 @@ paths:
                           This can be useful if you calculate taxes on your own
                           or use a third-party to calculate them. You cannot set
                           tax amounts if any line item has
-                          [tax_rates](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-tax_rates)
+                          [tax_rates](/api/invoice-line-item/bulk#bulk_add_lines-lines-tax_rates)
                           or if the invoice has
                           [default_tax_rates](https://docs.stripe.com/api/invoices/object#invoice_object-default_tax_rates)
                           or uses [automatic
@@ -211565,10 +211800,9 @@ paths:
                   description: >-
                     Dictates whether authorizations can be approved on this
                     card. May be blocked from activating cards depending on
-                    past-due Cardholder requirements. Defaults to `inactive`. If
-                    this card is being canceled because it was lost or stolen,
-                    this information should be provided as
-                    `cancellation_reason`.
+                    past-due Cardholder requirements. If this card is being
+                    canceled because it was lost or stolen, this information
+                    should be provided as `cancellation_reason`.
                   enum:
                     - active
                     - canceled
@@ -296133,6 +296367,45 @@ paths:
                             - address_line1_check
                             - address_postal_code_check
                             - cvc_check
+                        mcc:
+                          description: >-
+                            The merchant category code (MCC) for this payment
+                            attempt, as a four-digit string. For example,
+                            `5812`.
+                          maxLength: 5000
+                          type: string
+                        network:
+                          description: >-
+                            Identifies which network this charge was processed
+                            on. Can be `amex`, `cartes_bancaires`, `diners`,
+                            `discover`, `eftpos_au`, `interac`, `jcb`, `link`,
+                            `mastercard`, `unionpay`, `visa`, or `unknown`.
+                          enum:
+                            - amex
+                            - cartes_bancaires
+                            - diners
+                            - discover
+                            - eftpos_au
+                            - interac
+                            - jcb
+                            - link
+                            - mastercard
+                            - unionpay
+                            - unknown
+                            - visa
+                          type: string
+                        network_advice_code:
+                          description: >-
+                            Advice code from the card network for the failed
+                            payment.
+                          maxLength: 5000
+                          type: string
+                        network_decline_code:
+                          description: >-
+                            Decline code from the card network for the failed
+                            payment.
+                          maxLength: 5000
+                          type: string
                         three_d_secure:
                           description: >-
                             Populated if this transaction used 3D Secure
@@ -296366,6 +296639,10 @@ paths:
                       type: object
                       x-stripeMostCommon:
                         - checks
+                        - mcc
+                        - network
+                        - network_advice_code
+                        - network_decline_code
                         - three_d_secure
                     custom:
                       description: >-
@@ -297465,6 +297742,45 @@ paths:
                             - address_line1_check
                             - address_postal_code_check
                             - cvc_check
+                        mcc:
+                          description: >-
+                            The merchant category code (MCC) for this payment
+                            attempt, as a four-digit string. For example,
+                            `5812`.
+                          maxLength: 5000
+                          type: string
+                        network:
+                          description: >-
+                            Identifies which network this charge was processed
+                            on. Can be `amex`, `cartes_bancaires`, `diners`,
+                            `discover`, `eftpos_au`, `interac`, `jcb`, `link`,
+                            `mastercard`, `unionpay`, `visa`, or `unknown`.
+                          enum:
+                            - amex
+                            - cartes_bancaires
+                            - diners
+                            - discover
+                            - eftpos_au
+                            - interac
+                            - jcb
+                            - link
+                            - mastercard
+                            - unionpay
+                            - unknown
+                            - visa
+                          type: string
+                        network_advice_code:
+                          description: >-
+                            Advice code from the card network for the failed
+                            payment.
+                          maxLength: 5000
+                          type: string
+                        network_decline_code:
+                          description: >-
+                            Decline code from the card network for the failed
+                            payment.
+                          maxLength: 5000
+                          type: string
                         three_d_secure:
                           description: >-
                             Populated if this transaction used 3D Secure
@@ -297698,6 +298014,10 @@ paths:
                       type: object
                       x-stripeMostCommon:
                         - checks
+                        - mcc
+                        - network
+                        - network_advice_code
+                        - network_decline_code
                         - three_d_secure
                     custom:
                       description: >-
@@ -353379,8 +353699,9 @@ paths:
                       amount:
                         description: >-
                           The amount to reverse, in the [smallest currency
-                          unit](https://docs.stripe.com/currencies#minor-units)
-                          in negative.
+                          unit](https://docs.stripe.com/currencies#minor-units),
+                          as a negative integer or zero. At least one of
+                          `amount` or `amount_tax` must be nonzero.
                         maximum: 0
                         minimum: -999999999999
                         type: integer
@@ -353388,8 +353709,9 @@ paths:
                         description: >-
                           The amount of tax to reverse, in the [smallest
                           currency
-                          unit](https://docs.stripe.com/currencies#minor-units)
-                          in negative.
+                          unit](https://docs.stripe.com/currencies#minor-units),
+                          as a negative integer or zero. At least one of
+                          `amount` or `amount_tax` must be nonzero.
                         maximum: 0
                         minimum: -999999999999
                         type: integer
@@ -353480,16 +353802,16 @@ paths:
                     amount:
                       description: >-
                         The amount to reverse, in the [smallest currency
-                        unit](https://docs.stripe.com/currencies#minor-units) in
-                        negative.
+                        unit](https://docs.stripe.com/currencies#minor-units),
+                        as a negative integer or zero.
                       maximum: 0
                       minimum: -99999999
                       type: integer
                     amount_tax:
                       description: >-
                         The amount of tax to reverse, in the [smallest currency
-                        unit](https://docs.stripe.com/currencies#minor-units) in
-                        negative.
+                        unit](https://docs.stripe.com/currencies#minor-units),
+                        as a negative integer or zero.
                       maximum: 0
                       minimum: -99999999
                       type: integer
@@ -358868,6 +359190,59 @@ paths:
             maxLength: 5000
             type: string
           style: form
+          x-stripeLessCommon: true
+        - description: Filters readers by device health
+          in: query
+          name: device_health
+          required: false
+          schema:
+            enum:
+              - needs_attention
+              - no_issues_detected
+              - unavailable
+            type: string
+            x-stripeEnum:
+              kind: open
+              values:
+                - description: >-
+                    The reader reported a device health issue. See
+                    `device_health_details` for the specific conditions.
+                  value: needs_attention
+                - description: >-
+                    No device health issues were detected for this reader. This
+                    reflects the conditions Stripe currently monitors, not a
+                    comprehensive guarantee that every security requirement is
+                    met.
+                  value: no_issues_detected
+                - description: >-
+                    Device health is unavailable for this reader. Device health
+                    is currently available only for smart readers.
+                  value: unavailable
+          style: form
+          x-stripeLessCommon: true
+        - description: Filters readers by a device health condition type
+          explode: true
+          in: query
+          name: device_health_details
+          required: false
+          schema:
+            properties:
+              type:
+                description: Filters readers by a device health condition type.
+                enum:
+                  - unrecoverable_tamper
+                type: string
+                x-stripeBypassValidation: true
+                x-stripeEnum:
+                  kind: open
+                  values:
+                    - description: The reader reported an unrecoverable tamper condition.
+                      value: unrecoverable_tamper
+            title: canonical_device_health_details_filter_params
+            type: object
+            x-stripeMostCommon:
+              - type
+          style: deepObject
           x-stripeLessCommon: true
         - description: Filters readers by device type
           in: query
