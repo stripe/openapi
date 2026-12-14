@@ -1462,6 +1462,15 @@
             ],
             "type": "string"
           },
+          "vipps_payments": {
+            "description": "The status of the Vipps capability of the account, or whether the account can directly process Vipps payments.",
+            "enum": [
+              "active",
+              "inactive",
+              "pending"
+            ],
+            "type": "string"
+          },
           "wero_payments": {
             "description": "The status of the Wero capability of the account, or whether the account can directly process Wero payments.",
             "enum": [
@@ -1565,6 +1574,7 @@
           "upi_payments",
           "us_bank_account_ach_payments",
           "us_bank_transfer_payments",
+          "vipps_payments",
           "wero_payments",
           "zip_payments"
         ]
@@ -58759,7 +58769,9 @@
               "departed_facility",
               "out_for_delivery",
               "processing",
-              "received"
+              "received",
+              "rerouted",
+              "returning_to_sender"
             ],
             "type": "string",
             "x-stripeEnum": {
@@ -58788,6 +58800,14 @@
                 {
                   "description": "The carrier attributed possession of the shipment to itself.",
                   "value": "received"
+                },
+                {
+                  "description": "The carrier is sending the shipment to a different delivery address.",
+                  "value": "rerouted"
+                },
+                {
+                  "description": "The carrier is returning the shipment to the sender.",
+                  "value": "returning_to_sender"
                 }
               ]
             }
@@ -341343,10 +341363,97 @@
                               "number"
                             ]
                           },
+                          "cashapp": {
+                            "description": "Inline Cash App Pay details.",
+                            "properties": {
+                              "buyer_id": {
+                                "description": "A unique and immutable identifier assigned by Cash App to every buyer.",
+                                "maxLength": 5000,
+                                "type": "string"
+                              },
+                              "cashtag": {
+                                "description": "A public identifier for buyers using Cash App.",
+                                "maxLength": 5000,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "buyer_id"
+                            ],
+                            "title": "cashapp_details",
+                            "type": "object",
+                            "x-stripeMostCommon": [
+                              "buyer_id",
+                              "cashtag"
+                            ]
+                          },
                           "payment_method": {
                             "description": "ID of the payment method used in this payment evaluation.",
                             "maxLength": 5000,
                             "type": "string"
+                          },
+                          "paypal": {
+                            "description": "Inline PayPal details.",
+                            "properties": {
+                              "country": {
+                                "description": "Two-letter ISO code representing the buyer's country.",
+                                "maxLength": 5000,
+                                "type": "string"
+                              },
+                              "payer_email": {
+                                "description": "PayPal account owner's email.",
+                                "maxLength": 5000,
+                                "type": "string"
+                              },
+                              "payer_id": {
+                                "description": "PayPal account PayerID. This identifier uniquely identifies the PayPal customer.",
+                                "maxLength": 5000,
+                                "type": "string"
+                              },
+                              "payer_name": {
+                                "description": "PayPal account owner's full name.",
+                                "maxLength": 5000,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "payer_email",
+                              "payer_id"
+                            ],
+                            "title": "paypal_details",
+                            "type": "object",
+                            "x-stripeMostCommon": [
+                              "country",
+                              "payer_email",
+                              "payer_id",
+                              "payer_name"
+                            ]
+                          },
+                          "type": {
+                            "description": "Type of the inline payment method details. Required when `payment_method` is omitted.",
+                            "enum": [
+                              "card",
+                              "cashapp",
+                              "paypal"
+                            ],
+                            "type": "string",
+                            "x-stripeEnum": {
+                              "kind": "open",
+                              "values": [
+                                {
+                                  "description": "Masked/raw PAN card details to use as an alternative to a payment_method token.",
+                                  "value": "card"
+                                },
+                                {
+                                  "description": "Inline Cash App Pay details.",
+                                  "value": "cashapp"
+                                },
+                                {
+                                  "description": "Inline PayPal details.",
+                                  "value": "paypal"
+                                }
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -341357,7 +341464,10 @@
                         "x-stripeMostCommon": [
                           "billing_details",
                           "card",
-                          "payment_method"
+                          "cashapp",
+                          "payment_method",
+                          "paypal",
+                          "type"
                         ]
                       },
                       "shipping_details": {
@@ -346174,7 +346284,7 @@
         "x-stableId": "retrieve_inquiry"
       },
       "post": {
-        "description": "<p>Updates a risk Form with the connected account’s response.</p>\n\n<h3>Error Codes</h3>\n\n<p>| Code | HTTP status | Description |\n| — | — | — |\n| <code>form_not_found</code> | 400 | No Form matches the supplied ID. |\n| <code>form_closed</code> | 400 | The Form is closed and cannot accept updates. |\n| <code>invalid_field_for_form_type</code> | 400 | Submitted fields contain invalid values. |\n| <code>form_field_already_submitted</code> | 400 | A submitted field has already been submitted. |\n| <code>form_insufficient_fields</code> | 400 | Required fields are missing for this Form type. |\n| <code>resource_missing</code> | 404 | A submitted file does not exist or is not accessible to the requesting account. |</p>\n\n<p>Validation errors include a summary in <code>message</code>. Missing required properties use\n<code>form_insufficient_fields</code> and include <code>missing_fields</code>, an array of public dotted paths.\nMissing required properties take precedence over value violations.</p>\n\n<p>Invalid values use <code>invalid_field_for_form_type</code> and include <code>violations</code>. Each violation\nhas a public dotted <code>field</code> path and a <code>reason</code> of <code>missing_value</code> or <code>invalid_value</code>.\nReviewed-field violations include a corrective <code>message</code>; corrective messages for other\nForm types are omitted. For an array member, <code>target</code> identifies the member’s field path.\nFor a scalar value, <code>target</code> is explicitly null.</p>\n\n<p>For example, a reviewed-fields submission with an out-of-date timestamp and an omitted\nrequested member returns both violations:</p>\n\n<p><code>json\n{\n \"error\": {\n \"type\": \"invalid_request_error\",\n \"code\": \"invalid_field_for_form_type\",\n \"message\": \"Submitted fields are invalid for Form type reviewed_fields. See violations for details and corrective actions for these fields: ’reviewed_fields.attestation.attested_at’, ’reviewed_fields.attestation.fields’.\",\n \"violations\": [\n {\n \"field\": \"reviewed_fields.attestation.attested_at\",\n \"reason\": \"invalid_value\",\n \"message\": \"The attestation timestamp is out of date. Review and attest the requested information again, then provide the new attestation timestamp.\",\n \"target\": null\n },\n {\n \"field\": \"reviewed_fields.attestation.fields\",\n \"reason\": \"missing_value\",\n \"message\": \"’defaults.profile.product_description’ is required by subject.fields_to_review but is missing from reviewed_fields.attestation.fields. Review this information, then include its path in the attestation.\",\n \"target\": \"defaults.profile.product_description\"\n }\n ]\n }\n}\n</code></p>\n\n<p>A v1 request with no extracted field submissions is rejected before the Form is loaded,\nincluding for reviewed-fields Forms. This early error uses <code>form_insufficient_fields</code>\nand omits <code>missing_fields</code>,\n<code>violations</code>, and <code>param</code>. Partially populated reviewed-fields requests use structured\nmissing-property validation.</p>",
+        "description": "<p>Updates a risk Form with the connected account’s response.</p>\n\n<h3>Error Codes</h3>\n\n<p>| Code | HTTP status | Description |\n| — | — | — |\n| <code>form_not_found</code> | 400 | No Form matches the supplied ID. |\n| <code>form_closed</code> | 400 | The Form is closed and cannot accept updates. |\n| <code>invalid_field_for_form_type</code> | 400 | Submitted fields contain invalid values. |\n| <code>form_field_already_submitted</code> | 400 | A submitted field has already been submitted. |\n| <code>form_insufficient_fields</code> | 400 | Required fields are missing for this Form type. |\n| <code>resource_missing</code> | 404 | A submitted file does not exist or is not accessible to the requesting account. |</p>\n\n<p>Validation errors include a summary in <code>message</code>. Missing required properties use\n<code>form_insufficient_fields</code> and include <code>missing_fields</code>, an array of public dotted paths.\nMissing required properties take precedence over value violations.</p>\n\n<p>Invalid values use <code>invalid_field_for_form_type</code> and include <code>violations</code>. Each violation\nhas a public dotted <code>field</code> path and a <code>reason</code> of <code>missing_value</code> or <code>invalid_value</code>.\nViolations include a corrective <code>message</code>. For an array member, <code>target</code> identifies the\nmember’s field path. For a scalar value or unsupported property, <code>target</code> is explicitly null.</p>\n\n<p>An out-of-date timestamp with an unsupported <code>appeal.explanation</code> property returns\nboth violations:</p>\n\n<p><code>json\n{\n \"error\": {\n \"type\": \"invalid_request_error\",\n \"code\": \"invalid_field_for_form_type\",\n \"message\": \"Submitted fields are invalid for Form type reviewed_fields. See violations for details and corrective actions for these fields: ’reviewed_fields.attestation.attested_at’, ’appeal.explanation’.\",\n \"violations\": [\n {\n \"field\": \"reviewed_fields.attestation.attested_at\",\n \"reason\": \"invalid_value\",\n \"message\": \"The attestation timestamp is out of date. Review and attest the requested information again, then provide the new attestation timestamp.\",\n \"target\": null\n },\n {\n \"field\": \"appeal.explanation\",\n \"reason\": \"invalid_value\",\n \"message\": \"The property ’appeal.explanation’ is not supported for Form type ’reviewed_fields’. Remove this property from your submission.\",\n \"target\": null\n }\n ]\n }\n}\n</code></p>\n\n<p>A v1 request with no extracted field submissions is rejected before the Form is loaded,\nincluding for reviewed-fields Forms. This early error uses <code>form_insufficient_fields</code>\nand omits <code>missing_fields</code>,\n<code>violations</code>, and <code>param</code>. Partially populated reviewed-fields requests use structured\nmissing-property validation.</p>",
         "operationId": "PostRiskFormsId",
         "parameters": [
           {

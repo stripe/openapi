@@ -10,8 +10,8 @@ info:
     email: dev-platform@stripe.com
   version: development
   x-stripeCommit:
-    v1: 31fd5434b6384e4ee981415ded788effacf22144
-    v2: 41dad04ad43f3e02d67ab6f9a7f53c1476181029
+    v1: 16f730272d854bb1d16a0f0e4de0ef9cf135b373
+    v2: 29b896c80df3934cbb6dc599a9929bae2f695caf
   x-stripeReleasePhase: ga
   x-stripeSpecAudience: sdk
   x-stripeSpecFilename: spec3.ga.sdk
@@ -2590,6 +2590,21 @@ paths:
                       x-stripeMostCommon:
                       - preview
                       - requested
+                    vipps_payments:
+                      title: capability_param
+                      type: object
+                      properties:
+                        requested:
+                          type: boolean
+                          description: "Passing true requests the capability for the\
+                            \ account, if it is not already requested. A requested\
+                            \ capability may not immediately become active. Any requirements\
+                            \ to activate the capability are returned in the `requirements`\
+                            \ arrays."
+                      description: The vipps_payments capability.
+                      x-stripeMostCommon:
+                      - preview
+                      - requested
                     wero_payments:
                       title: capability_param
                       type: object
@@ -3429,9 +3444,11 @@ paths:
                       - payments
                     requirement_collection:
                       type: string
-                      description: A value indicating responsibility for collecting
-                        updated information when requirements on the account are due
-                        or change. Defaults to `stripe`.
+                      description: "Who collects updated information when the account's\
+                        \ requirements are due or change. Defaults to `stripe`. Setting\
+                        \ this to `application` can require you to acknowledge responsibility\
+                        \ for collecting requirements in your [Platform profile](https://dashboard.stripe.com/settings/connect/platform-profile)\
+                        \ before you create the account."
                       enum:
                       - application
                       - stripe
@@ -6116,6 +6133,21 @@ paths:
                             \ to activate the capability are returned in the `requirements`\
                             \ arrays."
                       description: The us_bank_transfer_payments capability.
+                      x-stripeMostCommon:
+                      - preview
+                      - requested
+                    vipps_payments:
+                      title: capability_param
+                      type: object
+                      properties:
+                        requested:
+                          type: boolean
+                          description: "Passing true requests the capability for the\
+                            \ account, if it is not already requested. A requested\
+                            \ capability may not immediately become active. Any requirements\
+                            \ to activate the capability are returned in the `requirements`\
+                            \ arrays."
+                      description: The vipps_payments capability.
                       x-stripeMostCommon:
                       - preview
                       - requested
@@ -37806,7 +37838,7 @@ paths:
       - name: status
         in: query
         description: "The status of the invoice, one of `draft`, `open`, `paid`, `uncollectible`,\
-          \ or `void`. [Learn more](https://docs.stripe.com/billing/invoices/workflow#workflow-overview)"
+          \ or `void`. [Learn more](https://docs.stripe.com/invoicing/overview#invoice-statuses)"
         required: false
         style: form
         explode: true
@@ -38838,6 +38870,7 @@ paths:
                           - twint
                           - upi
                           - us_bank_account
+                          - vipps
                           - wechat_pay
                           x-stripeBypassValidation: true
                       - type: string
@@ -42104,7 +42137,7 @@ paths:
     post:
       summary: Update an invoice
       description: |-
-        <p>Draft invoices are fully editable. Once an invoice is <a href="/docs/billing/invoices/workflow#finalized">finalized</a>,
+        <p>Draft invoices are fully editable. Once an invoice is <a href="/docs/invoicing/integration/workflow-transitions#finalized">finalized</a>,
         you can no longer change most of its details, including monetary values and <code>collection_method</code>. For most invoices,
         this also includes <code>description</code>.</p>
 
@@ -43052,6 +43085,7 @@ paths:
                           - twint
                           - upi
                           - us_bank_account
+                          - vipps
                           - wechat_pay
                           x-stripeBypassValidation: true
                       - type: string
@@ -43826,7 +43860,7 @@ paths:
                         description: "A list of up to 20 tax amounts for this line\
                           \ item. This can be useful if you calculate taxes on your\
                           \ own or use a third-party to calculate them. You cannot\
-                          \ set tax amounts if any line item has [tax_rates](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-tax_rates)\
+                          \ set tax amounts if any line item has [tax_rates](/api/invoice-line-item/bulk#bulk_add_lines-lines-tax_rates)\
                           \ or if the invoice has [default_tax_rates](https://docs.stripe.com/api/invoices/object#invoice_object-default_tax_rates)\
                           \ or uses [automatic tax](https://docs.stripe.com/tax/invoicing).\
                           \ Pass an empty string to remove previously defined tax\
@@ -44492,11 +44526,14 @@ paths:
                     \ additional information about the object in a structured format.\
                     \ Individual keys can be unset by posting an empty value to them.\
                     \ All keys can be unset by posting an empty value to `metadata`.\
-                    \ For [type=subscription](/api/invoices/line_item) line items,\
-                    \ the incoming metadata specified on the request is directly used\
-                    \ to set this value, in contrast to [type=invoiceitem](/api/invoices/line_item)\
-                    \ line items, where any existing metadata on the invoice line\
-                    \ is merged with the incoming data."
+                    \ For line items whose [parent.type](/api/invoice-line-item/object#invoice_line_item_object-parent-type)\
+                    \ is `subscription_item_details` and that weren't generated from\
+                    \ an invoice item, the incoming metadata specified on the request\
+                    \ is directly used to set this value, in contrast to line items\
+                    \ generated from an invoice item (`parent.type` is `invoice_item_details`,\
+                    \ or `parent.subscription_item_details.invoice_item` is set, as\
+                    \ for prorations), where any existing metadata on the invoice\
+                    \ line is merged with the incoming data."
                   anyOf:
                   - type: object
                     additionalProperties:
@@ -44691,7 +44728,7 @@ paths:
                   description: "A list of up to 20 tax amounts for this line item.\
                     \ This can be useful if you calculate taxes on your own or use\
                     \ a third-party to calculate them. You cannot set tax amounts\
-                    \ if any line item has [tax_rates](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-tax_rates)\
+                    \ if any line item has [tax_rates](/api/invoice-line-item/bulk#bulk_add_lines-lines-tax_rates)\
                     \ or if the invoice has [default_tax_rates](https://docs.stripe.com/api/invoices/object#invoice_object-default_tax_rates)\
                     \ or uses [automatic tax](https://docs.stripe.com/tax/invoicing).\
                     \ Pass an empty string to remove previously defined tax amounts."
@@ -45349,12 +45386,7 @@ paths:
                     \ that you can attach to an object. This can be useful for storing\
                     \ additional information about the object in a structured format.\
                     \ Individual keys can be unset by posting an empty value to them.\
-                    \ All keys can be unset by posting an empty value to `metadata`.\
-                    \ For [type=subscription](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-type)\
-                    \ line items, the incoming metadata specified on the request is\
-                    \ directly used to set this value, in contrast to [type=invoiceitem](api/invoices/line_item#invoice_line_item_object-type)\
-                    \ line items, where any existing metadata on the invoice line\
-                    \ is merged with the incoming data."
+                    \ All keys can be unset by posting an empty value to `metadata`."
                   anyOf:
                   - type: object
                     additionalProperties:
@@ -45433,11 +45465,14 @@ paths:
                           \ storing additional information about the object in a structured\
                           \ format. Individual keys can be unset by posting an empty\
                           \ value to them. All keys can be unset by posting an empty\
-                          \ value to `metadata`. For [type=subscription](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-type)\
-                          \ line items, the incoming metadata specified on the request\
-                          \ is directly used to set this value, in contrast to [type=invoiceitem](api/invoices/line_item#invoice_line_item_object-type)\
-                          \ line items, where any existing metadata on the invoice\
-                          \ line is merged with the incoming data."
+                          \ value to `metadata`. For line items whose [parent.type](/api/invoice-line-item/object#invoice_line_item_object-parent-type)\
+                          \ is `subscription_item_details` and that weren't generated\
+                          \ from an invoice item, the incoming metadata specified\
+                          \ on the request is directly used to set this value, in\
+                          \ contrast to line items generated from an invoice item\
+                          \ (`parent.type` is `invoice_item_details`, or `parent.subscription_item_details.invoice_item`\
+                          \ is set, as for prorations), where any existing metadata\
+                          \ on the invoice line is merged with the incoming data."
                         anyOf:
                         - type: object
                           additionalProperties:
@@ -45637,7 +45672,7 @@ paths:
                         description: "A list of up to 20 tax amounts for this line\
                           \ item. This can be useful if you calculate taxes on your\
                           \ own or use a third-party to calculate them. You cannot\
-                          \ set tax amounts if any line item has [tax_rates](https://docs.stripe.com/api/invoices/line_item#invoice_line_item_object-tax_rates)\
+                          \ set tax amounts if any line item has [tax_rates](/api/invoice-line-item/bulk#bulk_add_lines-lines-tax_rates)\
                           \ or if the invoice has [default_tax_rates](https://docs.stripe.com/api/invoices/object#invoice_object-default_tax_rates)\
                           \ or uses [automatic tax](https://docs.stripe.com/tax/invoicing).\
                           \ Pass an empty string to remove previously defined tax\
@@ -96009,7 +96044,10 @@ paths:
                       x-stripeMostCommon:
                       - billing_details
                       - card
+                      - cashapp
                       - payment_method
+                      - paypal
+                      - type
                     shipping_details:
                       title: shipping_details
                       type: object
@@ -98211,6 +98249,7 @@ paths:
                   - active
                   - active_levy
                   - active_lien
+                  - activity_breakdown
                   - activity_on
                   - activity_types
                   - adoption_type
@@ -147718,9 +147757,10 @@ paths:
                             to update a previously onboarded account.
                           value: account_update
                   description: |-
-                    Specifies the Stripe-hosted flow for this Account Link. Set `type` and the matching options hash—for example,
-                    `account_onboarding`—to configure the flow, including which Account configurations to collect information for and
-                    any flow-specific collection or redirect options.
+                    What the account owner can do with the link, such as complete onboarding or update account information.
+                    Set `type` to `account_onboarding` to collect the information Stripe needs for the configurations
+                    already on the account. By default, Stripe asks only for information that's due now. Use
+                    `collection_options` to also ask for information that's due later.
             examples:
               example:
                 value:
@@ -147928,8 +147968,8 @@ paths:
                                   description: The boolean value indicating if the
                                     terms of service have been accepted.
                               description: "Details on the Account's acceptance of\
-                                \ the [Stripe Services Agreement]; IP, date, and User\
-                                \ Agent are expanded by Stripe."
+                                \ the [Stripe Services Agreement](/connect/updating-service-agreements#tos-acceptance);\
+                                \ IP, date, and User Agent are expanded by Stripe."
                           description: Attestations of accepted terms of service agreements.
                       description: "Attestations from the identity's key people, e.g.\
                         \ owners, executives, directors, representatives."
@@ -147948,9 +147988,12 @@ paths:
                                 type: string
                                 description: "City, district, suburb, town, or village."
                               country:
+                                pattern: "^[A-Z]{2}$"
                                 type: string
                                 description: "Two-letter country code ([ISO 3166-1\
                                   \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                format: country
+                                example: US
                               line1:
                                 type: string
                                 description: "Address line 1 (e.g., street, PO Box,\
@@ -147989,8 +148032,11 @@ paths:
                               type: string
                               description: "City, district, suburb, town, or village."
                             country:
+                              pattern: "^[A-Z]{2}$"
                               type: string
                               description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                              format: country
+                              example: US
                             line1:
                               type: string
                               description: "Address line 1 (e.g., street, PO Box,\
@@ -148020,18 +148066,20 @@ paths:
                               type: object
                               properties:
                                 currency:
+                                  pattern: "^[a-z_]{1,8}$"
                                   type: string
                                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                                  format: currency
                                   nullable: false
+                                  example: usd
                                 value:
                                   type: integer
-                                  description: "A non-negative integer representing\
-                                    \ how much to charge in the [smallest currency\
-                                    \ unit](https://docs.stripe.com/currencies#minor-units)."
+                                  description: "An integer amount in the [smallest\
+                                    \ currency unit](https://docs.stripe.com/currencies#minor-units)."
                                   nullable: false
-                              description: A non-negative integer representing the
-                                amount in the smallest currency unit.
+                              description: "The amount, as a non-negative integer\
+                                \ `value` in the smallest currency unit and its `currency`."
                             fiscal_year_end:
                               type: string
                               description: "The close-out date of the preceding fiscal\
@@ -148308,8 +148356,8 @@ paths:
                                     values:
                                     - description: Document type with multiple files.
                                       value: files
-                              description: One or more documents that demonstrate
-                                proof of ultimate beneficial ownership.
+                              description: One or more documents showing the company's
+                                proof of registration with the national business registry.
                             proof_of_ultimate_beneficial_ownership:
                               required:
                               - files
@@ -148348,7 +148396,8 @@ paths:
                                       value: files
                               description: One or more documents that demonstrate
                                 proof of ultimate beneficial ownership.
-                          description: A document verifying the business.
+                          description: Documents that may be submitted to satisfy
+                            various informational requests.
                         estimated_worker_count:
                           maximum: 5000000
                           minimum: 0
@@ -148605,7 +148654,7 @@ paths:
                                   - description: Cédula de Persona Jurídica (CPJ)
                                       - Costa Rica.
                                     value: cr_cpj
-                                  - description: Número de Indetificación Tributario
+                                  - description: Número de Identificación Tributario
                                       Especial (NITE) - Costa Rica.
                                     value: cr_nite
                                   - description: Αριθμός Εγγραφής Εταιρείας - Cyprus.
@@ -148926,18 +148975,20 @@ paths:
                               type: object
                               properties:
                                 currency:
+                                  pattern: "^[a-z_]{1,8}$"
                                   type: string
                                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                                  format: currency
                                   nullable: false
+                                  example: usd
                                 value:
                                   type: integer
-                                  description: "A non-negative integer representing\
-                                    \ how much to charge in the [smallest currency\
-                                    \ unit](https://docs.stripe.com/currencies#minor-units)."
+                                  description: "An integer amount in the [smallest\
+                                    \ currency unit](https://docs.stripe.com/currencies#minor-units)."
                                   nullable: false
-                              description: A non-negative integer representing the
-                                amount in the smallest currency unit.
+                              description: "The amount, as a non-negative integer\
+                                \ `value` in the smallest currency unit and its `currency`."
                           description: An estimate of the monthly revenue of the business.
                         phone:
                           type: string
@@ -148980,9 +149031,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -149008,9 +149062,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -149107,15 +149164,13 @@ paths:
                               value: government_instrumentality
                             - description: An incorporated association.
                               value: incorporated_association
-                            - description: "An organization incorporated under US\
-                                \ state law with tax-exempt status as a nonprofit\
-                                \ (for example, 501(c)(3))."
+                            - description: "An incorporated organization recognized\
+                                \ as a nonprofit (for example, a US 501(c)(3) organization)."
                               value: incorporated_non_profit
-                            - description: "Also called ‘Limited Partnerships’ or\
-                                \ ‘Registered Ordinary Partnerships’, these are businesses\
-                                \ registered in Thailand owned by two or more people.\
-                                \ The business’ legal entity and its legal personality\
-                                \ is separated and distinct from the individual partners."
+                            - description: "A partnership of two or more owners that’\
+                                s registered as a legal entity, for example a registered\
+                                \ partnership in Thailand, or a German OHG or KG registered\
+                                \ with the commercial register (Handelsregister)."
                               value: incorporated_partnership
                             - description: A limited liability partnership.
                               value: limited_liability_partnership
@@ -149127,21 +149182,19 @@ paths:
                               value: multi_member_llc
                             - description: A private company.
                               value: private_company
-                            - description: "A business incorporated in a US state\
-                                \ that’s privately owned. It doesn’t have shares that\
-                                \ are traded on a public stock exchange. It’s also\
-                                \ called a closely-held corporation. If you’re a single-member\
-                                \ LLC that has elected to be treated as a corporation\
-                                \ for tax purposes, use this classification."
+                            - description: "A privately owned incorporated business\
+                                \ whose shares aren’t traded on a public stock exchange,\
+                                \ also called a closely-held corporation. In the US,\
+                                \ a single-member LLC that has elected to be treated\
+                                \ as a corporation for tax purposes uses this classification."
                               value: private_corporation
                             - description: A business jointly owned by two or more
                                 people that’s created through a partnership agreement.
                               value: private_partnership
                             - description: A public company.
                               value: public_company
-                            - description: A business incorporated under the laws
-                                of a US state. Ownership shares of this corporation
-                                are traded on a public stock exchange.
+                            - description: An incorporated business whose ownership
+                                shares are traded on a public stock exchange.
                               value: public_corporation
                             - description: A public corporation that is specifically
                                 listed.
@@ -149209,9 +149262,12 @@ paths:
                                 type: string
                                 description: "City, district, suburb, town, or village."
                               country:
+                                pattern: "^[A-Z]{2}$"
                                 type: string
                                 description: "Two-letter country code ([ISO 3166-1\
                                   \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                format: country
+                                example: US
                               line1:
                                 type: string
                                 description: "Address line 1 (e.g., street, PO Box,\
@@ -149278,8 +149334,11 @@ paths:
                               type: string
                               description: "City, district, suburb, town, or village."
                             country:
+                              pattern: "^[A-Z]{2}$"
                               type: string
                               description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                              format: country
+                              example: US
                             line1:
                               type: string
                               description: "Address line 1 (e.g., street, PO Box,\
@@ -149495,10 +149554,8 @@ paths:
                             various informational requests.
                         email:
                           type: string
-                          description: The individual's email address. You can only
-                            set this field when the Account is configured as a `merchant`
-                            or `recipient`. Use `contact_email` as the primary contact
-                            email for this Account.
+                          description: The individual's email address. Use `contact_email`
+                            as the primary contact email for this Account.
                         given_name:
                           type: string
                           description: The individual's first name.
@@ -149843,7 +149900,7 @@ paths:
                                   - description: Documento de Identidad Migratorio
                                       para Extranjeros (DIMEX) - Costa Rica.
                                     value: cr_dimex
-                                  - description: Número de Indetificación Tributario
+                                  - description: Número de Identificación Tributario
                                       Especial (NITE) - Costa Rica.
                                     value: cr_nite
                                   - description: Passport Number - Costa Rica.
@@ -150244,7 +150301,10 @@ paths:
                           description: "The countries where the individual is a national.\
                             \ Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
                           items:
+                            pattern: "^[A-Z]{2}$"
                             type: string
+                            format: country
+                            example: US
                         phone:
                           type: string
                           description: |-
@@ -150305,9 +150365,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -150333,9 +150396,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -150586,7 +150652,8 @@ paths:
           type: boolean
       - name: limit
         in: query
-        description: The maximum number of items returned by the list request.
+        description: "The maximum number of items per page, from `1` to `20` inclusive.\
+          \ Defaults to `20`."
         required: false
         style: form
         schema:
@@ -150860,9 +150927,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -151806,9 +151876,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -152034,9 +152107,12 @@ paths:
                   type: object
                   properties:
                     currency:
+                      pattern: "^[a-z_]{1,8}$"
                       type: string
                       description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                         \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                      format: currency
+                      example: usd
                     locales:
                       type: array
                       description: "The Account's preferred locales (languages), ordered\
@@ -152530,9 +152606,12 @@ paths:
                                 type: string
                                 description: "City, district, suburb, town, or village."
                               country:
+                                pattern: "^[A-Z]{2}$"
                                 type: string
                                 description: "Two-letter country code ([ISO 3166-1\
                                   \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                format: country
+                                example: US
                               line1:
                                 type: string
                                 description: "Address line 1 (e.g., street, PO Box,\
@@ -152571,8 +152650,11 @@ paths:
                               type: string
                               description: "City, district, suburb, town, or village."
                             country:
+                              pattern: "^[A-Z]{2}$"
                               type: string
                               description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                              format: country
+                              example: US
                             line1:
                               type: string
                               description: "Address line 1 (e.g., street, PO Box,\
@@ -152602,18 +152684,20 @@ paths:
                               type: object
                               properties:
                                 currency:
+                                  pattern: "^[a-z_]{1,8}$"
                                   type: string
                                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                                  format: currency
                                   nullable: false
+                                  example: usd
                                 value:
                                   type: integer
-                                  description: "A non-negative integer representing\
-                                    \ how much to charge in the [smallest currency\
-                                    \ unit](https://docs.stripe.com/currencies#minor-units)."
+                                  description: "An integer amount in the [smallest\
+                                    \ currency unit](https://docs.stripe.com/currencies#minor-units)."
                                   nullable: false
-                              description: A non-negative integer representing the
-                                amount in the smallest currency unit.
+                              description: "The amount, as a non-negative integer\
+                                \ `value` in the smallest currency unit and its `currency`."
                             fiscal_year_end:
                               type: string
                               description: "The close-out date of the preceding fiscal\
@@ -152932,7 +153016,8 @@ paths:
                                       value: files
                               description: One or more documents that demonstrate
                                 proof of ultimate beneficial ownership.
-                          description: A document verifying the business.
+                          description: Documents that may be submitted to satisfy
+                            various informational requests.
                         estimated_worker_count:
                           maximum: 5000000
                           minimum: 0
@@ -153189,7 +153274,7 @@ paths:
                                   - description: Cédula de Persona Jurídica (CPJ)
                                       - Costa Rica.
                                     value: cr_cpj
-                                  - description: Número de Indetificación Tributario
+                                  - description: Número de Identificación Tributario
                                       Especial (NITE) - Costa Rica.
                                     value: cr_nite
                                   - description: Αριθμός Εγγραφής Εταιρείας - Cyprus.
@@ -153510,18 +153595,20 @@ paths:
                               type: object
                               properties:
                                 currency:
+                                  pattern: "^[a-z_]{1,8}$"
                                   type: string
                                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                                  format: currency
                                   nullable: false
+                                  example: usd
                                 value:
                                   type: integer
-                                  description: "A non-negative integer representing\
-                                    \ how much to charge in the [smallest currency\
-                                    \ unit](https://docs.stripe.com/currencies#minor-units)."
+                                  description: "An integer amount in the [smallest\
+                                    \ currency unit](https://docs.stripe.com/currencies#minor-units)."
                                   nullable: false
-                              description: A non-negative integer representing the
-                                amount in the smallest currency unit.
+                              description: "The amount, as a non-negative integer\
+                                \ `value` in the smallest currency unit and its `currency`."
                           description: An estimate of the monthly revenue of the business.
                         phone:
                           type: string
@@ -153564,9 +153651,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -153592,9 +153682,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -153691,15 +153784,13 @@ paths:
                               value: government_instrumentality
                             - description: An incorporated association.
                               value: incorporated_association
-                            - description: "An organization incorporated under US\
-                                \ state law with tax-exempt status as a nonprofit\
-                                \ (for example, 501(c)(3))."
+                            - description: "An incorporated organization recognized\
+                                \ as a nonprofit (for example, a US 501(c)(3) organization)."
                               value: incorporated_non_profit
-                            - description: "Also called ‘Limited Partnerships’ or\
-                                \ ‘Registered Ordinary Partnerships’, these are businesses\
-                                \ registered in Thailand owned by two or more people.\
-                                \ The business’ legal entity and its legal personality\
-                                \ is separated and distinct from the individual partners."
+                            - description: "A partnership of two or more owners that’\
+                                s registered as a legal entity, for example a registered\
+                                \ partnership in Thailand, or a German OHG or KG registered\
+                                \ with the commercial register (Handelsregister)."
                               value: incorporated_partnership
                             - description: A limited liability partnership.
                               value: limited_liability_partnership
@@ -153711,21 +153802,19 @@ paths:
                               value: multi_member_llc
                             - description: A private company.
                               value: private_company
-                            - description: "A business incorporated in a US state\
-                                \ that’s privately owned. It doesn’t have shares that\
-                                \ are traded on a public stock exchange. It’s also\
-                                \ called a closely-held corporation. If you’re a single-member\
-                                \ LLC that has elected to be treated as a corporation\
-                                \ for tax purposes, use this classification."
+                            - description: "A privately owned incorporated business\
+                                \ whose shares aren’t traded on a public stock exchange,\
+                                \ also called a closely-held corporation. In the US,\
+                                \ a single-member LLC that has elected to be treated\
+                                \ as a corporation for tax purposes uses this classification."
                               value: private_corporation
                             - description: A business jointly owned by two or more
                                 people that’s created through a partnership agreement.
                               value: private_partnership
                             - description: A public company.
                               value: public_company
-                            - description: A business incorporated under the laws
-                                of a US state. Ownership shares of this corporation
-                                are traded on a public stock exchange.
+                            - description: An incorporated business whose ownership
+                                shares are traded on a public stock exchange.
                               value: public_corporation
                             - description: A public corporation that is specifically
                                 listed.
@@ -153760,11 +153849,14 @@ paths:
                               value: unincorporated_partnership
                       description: Information about the company or business.
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: "The country in which the account holder resides,\
                         \ or in which the business is legally established. This should\
                         \ be an [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2)\
                         \ country code."
+                      format: country
+                      example: US
                     entity_type:
                       type: string
                       description: "The entity type represented by the Account. Ensure\
@@ -153802,9 +153894,12 @@ paths:
                                 type: string
                                 description: "City, district, suburb, town, or village."
                               country:
+                                pattern: "^[A-Z]{2}$"
                                 type: string
                                 description: "Two-letter country code ([ISO 3166-1\
                                   \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                format: country
+                                example: US
                               line1:
                                 type: string
                                 description: "Address line 1 (e.g., street, PO Box,\
@@ -153871,8 +153966,11 @@ paths:
                               type: string
                               description: "City, district, suburb, town, or village."
                             country:
+                              pattern: "^[A-Z]{2}$"
                               type: string
                               description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                              format: country
+                              example: US
                             line1:
                               type: string
                               description: "Address line 1 (e.g., street, PO Box,\
@@ -154092,10 +154190,8 @@ paths:
                             various informational requests.
                         email:
                           type: string
-                          description: The individual's email address. You can only
-                            set this field when the Account is configured as a `merchant`
-                            or `recipient`. Use `contact_email` as the primary contact
-                            email for this Account.
+                          description: The individual's email address. Use `contact_email`
+                            as the primary contact email for this Account.
                         given_name:
                           type: string
                           description: The individual's first name.
@@ -154440,7 +154536,7 @@ paths:
                                   - description: Documento de Identidad Migratorio
                                       para Extranjeros (DIMEX) - Costa Rica.
                                     value: cr_dimex
-                                  - description: Número de Indetificación Tributario
+                                  - description: Número de Identificación Tributario
                                       Especial (NITE) - Costa Rica.
                                     value: cr_nite
                                   - description: Passport Number - Costa Rica.
@@ -154840,7 +154936,10 @@ paths:
                           description: "The countries where the individual is a national.\
                             \ Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
                           items:
+                            pattern: "^[A-Z]{2}$"
                             type: string
+                            format: country
+                            example: US
                         phone:
                           type: string
                           description: The individual's phone number.
@@ -154897,9 +154996,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -154925,9 +155027,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -155190,6 +155295,7 @@ paths:
                 - $ref: '#/components/schemas/v2.error.cannot_create_connected_account'
                 - $ref: '#/components/schemas/v2.error.cannot_create_new_account_rejected'
                 - $ref: '#/components/schemas/v2.error.capability_cannot_be_unrequested_due_to_other_capability_requirement'
+                - $ref: '#/components/schemas/v2.error.capability_management_not_distributable'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_for_dashboard_type'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_for_entity_type_in_country'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_for_loss_collector'
@@ -155198,7 +155304,9 @@ paths:
                 - $ref: '#/components/schemas/v2.error.capability_not_available_in_platform_country'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_without_other_capability'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_without_other_capability_in_country'
+                - $ref: '#/components/schemas/v2.error.capability_not_distributable'
                 - $ref: '#/components/schemas/v2.error.configuration_creation_invalid'
+                - $ref: '#/components/schemas/v2.error.configuration_not_distributable'
                 - $ref: '#/components/schemas/v2.error.connect_identity_not_verified'
                 - $ref: '#/components/schemas/v2.error.connect_profile_not_submitted'
                 - $ref: '#/components/schemas/v2.error.cross_border_connected_account_creation_not_allowed'
@@ -155391,8 +155499,7 @@ paths:
           is enabled.
         httpStatusCode: 400
       - code: account_controller_unsupported_configuration
-        description: Connect integration combination is not supported when UA beta
-          is disabled.
+        description: Connect integration combination is not supported.
         httpStatusCode: 400
       - code: account_controller_unsupported_configuration_private_preview
         description: Responsibility combinations is not supported in private preview.
@@ -155487,6 +155594,9 @@ paths:
         description: Feature cannot be unrequested due to being a requirement for
           another feature.
         httpStatusCode: 400
+      - code: capability_management_not_distributable
+        description: The platform cannot request this capability for connected accounts.
+        httpStatusCode: 400
       - code: capability_not_available_for_dashboard_type
         description: Feature cannot be requested for the dashboard type.
         httpStatusCode: 400
@@ -155516,8 +155626,14 @@ paths:
         description: Requested feature is not available without also requesting a
           different feature in your country.
         httpStatusCode: 400
+      - code: capability_not_distributable
+        description: Provisioning authority is restricted or rejected.
+        httpStatusCode: 400
       - code: configuration_creation_invalid
         description: Cannot create an account with an invalid configuration.
+        httpStatusCode: 400
+      - code: configuration_not_distributable
+        description: Provisioning authority has not been requested or is pending.
         httpStatusCode: 400
       - code: connect_identity_not_verified
         description: Platform is not verified and cannot create connected accounts.
@@ -155767,8 +155883,11 @@ paths:
                         type: string
                         description: "City, district, suburb, town, or village."
                       country:
+                        pattern: "^[A-Z]{2}$"
                         type: string
                         description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                        format: country
+                        example: US
                       line1:
                         type: string
                         description: "Address line 1 (e.g., street, PO Box, or company\
@@ -155838,8 +155957,8 @@ paths:
                           description: The boolean value indicating if the terms of
                             service have been accepted.
                       description: "Details on the Person's acceptance of the [Stripe\
-                        \ Services Agreement]; IP, date, and User Agent are expanded\
-                        \ by Stripe."
+                        \ Services Agreement](/connect/updating-service-agreements#tos-acceptance);\
+                        \ IP, date, and User Agent are expanded by Stripe."
                   description: Attestations of accepted terms of service agreements.
                 address:
                   type: object
@@ -155848,8 +155967,11 @@ paths:
                       type: string
                       description: "City, district, suburb, town, or village."
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                      format: country
+                      example: US
                     line1:
                       type: string
                       description: "Address line 1 (e.g., street, PO Box, or company\
@@ -156400,7 +156522,7 @@ paths:
                           - description: Documento de Identidad Migratorio para Extranjeros
                               (DIMEX) - Costa Rica.
                             value: cr_dimex
-                          - description: Número de Indetificación Tributario Especial
+                          - description: Número de Identificación Tributario Especial
                               (NITE) - Costa Rica.
                             value: cr_nite
                           - description: Passport Number - Costa Rica.
@@ -156777,7 +156899,10 @@ paths:
                   description: The nationalities (countries) this person is associated
                     with.
                   items:
+                    pattern: "^[A-Z]{2}$"
                     type: string
+                    format: country
+                    example: US
                 phone:
                   type: string
                   description: The phone number for this person.
@@ -156844,8 +156969,11 @@ paths:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -156871,8 +156999,11 @@ paths:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -157125,7 +157256,8 @@ paths:
               $ref: '#/components/schemas/v2.core.account'
       - name: limit
         in: query
-        description: The maximum number of items returned by the list request.
+        description: "The maximum number of items per page, from `1` to `20` inclusive.\
+          \ Defaults to `20`."
         required: false
         style: form
         schema:
@@ -157316,8 +157448,11 @@ paths:
                         type: string
                         description: "City, district, suburb, town, or village."
                       country:
+                        pattern: "^[A-Z]{2}$"
                         type: string
                         description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                        format: country
+                        example: US
                       line1:
                         type: string
                         description: "Address line 1 (e.g., street, PO Box, or company\
@@ -157409,8 +157544,11 @@ paths:
                       type: string
                       description: "City, district, suburb, town, or village."
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                      format: country
+                      example: US
                     line1:
                       type: string
                       description: "Address line 1 (e.g., street, PO Box, or company\
@@ -157965,7 +158103,7 @@ paths:
                           - description: Documento de Identidad Migratorio para Extranjeros
                               (DIMEX) - Costa Rica.
                             value: cr_dimex
-                          - description: Número de Indetificación Tributario Especial
+                          - description: Número de Identificación Tributario Especial
                               (NITE) - Costa Rica.
                             value: cr_nite
                           - description: Passport Number - Costa Rica.
@@ -158341,7 +158479,10 @@ paths:
                   description: The nationalities (countries) this person is associated
                     with.
                   items:
+                    pattern: "^[A-Z]{2}$"
                     type: string
+                    format: country
+                    example: US
                 person_token:
                   type: string
                   description: The person token generated by the person token api.
@@ -158414,8 +158555,11 @@ paths:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -158441,8 +158585,11 @@ paths:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -159029,8 +159176,11 @@ paths:
                         type: string
                         description: "City, district, suburb, town, or village."
                       country:
+                        pattern: "^[A-Z]{2}$"
                         type: string
                         description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                        format: country
+                        example: US
                       line1:
                         type: string
                         description: "Address line 1 (e.g., street, PO Box, or company\
@@ -159119,8 +159269,11 @@ paths:
                       type: string
                       description: "City, district, suburb, town, or village."
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                      format: country
+                      example: US
                     line1:
                       type: string
                       description: "Address line 1 (e.g., street, PO Box, or company\
@@ -159671,7 +159824,7 @@ paths:
                           - description: Documento de Identidad Migratorio para Extranjeros
                               (DIMEX) - Costa Rica.
                             value: cr_dimex
-                          - description: Número de Indetificación Tributario Especial
+                          - description: Número de Identificación Tributario Especial
                               (NITE) - Costa Rica.
                             value: cr_nite
                           - description: Passport Number - Costa Rica.
@@ -160048,7 +160201,10 @@ paths:
                   description: The nationalities (countries) this person is associated
                     with.
                   items:
+                    pattern: "^[A-Z]{2}$"
                     type: string
+                    format: country
+                    example: US
                 person_token:
                   type: string
                   description: The person token generated by the person token api.
@@ -160121,8 +160277,11 @@ paths:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -160148,8 +160307,11 @@ paths:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -161006,9 +161168,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -161846,9 +162011,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -162057,9 +162225,12 @@ paths:
                   type: object
                   properties:
                     currency:
+                      pattern: "^[a-z_]{1,8}$"
                       type: string
                       description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                         \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                      format: currency
+                      example: usd
                     locales:
                       type: array
                       description: "The Account's preferred locales (languages), ordered\
@@ -162624,9 +162795,12 @@ paths:
                                 type: string
                                 description: "City, district, suburb, town, or village."
                               country:
+                                pattern: "^[A-Z]{2}$"
                                 type: string
                                 description: "Two-letter country code ([ISO 3166-1\
                                   \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                format: country
+                                example: US
                               line1:
                                 type: string
                                 description: "Address line 1 (e.g., street, PO Box,\
@@ -162665,8 +162839,11 @@ paths:
                               type: string
                               description: "City, district, suburb, town, or village."
                             country:
+                              pattern: "^[A-Z]{2}$"
                               type: string
                               description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                              format: country
+                              example: US
                             line1:
                               type: string
                               description: "Address line 1 (e.g., street, PO Box,\
@@ -162696,18 +162873,20 @@ paths:
                               type: object
                               properties:
                                 currency:
+                                  pattern: "^[a-z_]{1,8}$"
                                   type: string
                                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                                  format: currency
                                   nullable: false
+                                  example: usd
                                 value:
                                   type: integer
-                                  description: "A non-negative integer representing\
-                                    \ how much to charge in the [smallest currency\
-                                    \ unit](https://docs.stripe.com/currencies#minor-units)."
+                                  description: "An integer amount in the [smallest\
+                                    \ currency unit](https://docs.stripe.com/currencies#minor-units)."
                                   nullable: false
-                              description: A non-negative integer representing the
-                                amount in the smallest currency unit.
+                              description: "The amount, as a non-negative integer\
+                                \ `value` in the smallest currency unit and its `currency`."
                             fiscal_year_end:
                               type: string
                               description: "The close-out date of the preceding fiscal\
@@ -162984,8 +163163,8 @@ paths:
                                     values:
                                     - description: Document type with multiple files.
                                       value: files
-                              description: One or more documents that demonstrate
-                                proof of ultimate beneficial ownership.
+                              description: One or more documents showing the company's
+                                proof of registration with the national business registry.
                             proof_of_ultimate_beneficial_ownership:
                               required:
                               - files
@@ -163024,7 +163203,8 @@ paths:
                                       value: files
                               description: One or more documents that demonstrate
                                 proof of ultimate beneficial ownership.
-                          description: A document verifying the business.
+                          description: Documents that may be submitted to satisfy
+                            various informational requests.
                         estimated_worker_count:
                           maximum: 5000000
                           minimum: 0
@@ -163281,7 +163461,7 @@ paths:
                                   - description: Cédula de Persona Jurídica (CPJ)
                                       - Costa Rica.
                                     value: cr_cpj
-                                  - description: Número de Indetificación Tributario
+                                  - description: Número de Identificación Tributario
                                       Especial (NITE) - Costa Rica.
                                     value: cr_nite
                                   - description: Αριθμός Εγγραφής Εταιρείας - Cyprus.
@@ -163602,18 +163782,20 @@ paths:
                               type: object
                               properties:
                                 currency:
+                                  pattern: "^[a-z_]{1,8}$"
                                   type: string
                                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                                  format: currency
                                   nullable: false
+                                  example: usd
                                 value:
                                   type: integer
-                                  description: "A non-negative integer representing\
-                                    \ how much to charge in the [smallest currency\
-                                    \ unit](https://docs.stripe.com/currencies#minor-units)."
+                                  description: "An integer amount in the [smallest\
+                                    \ currency unit](https://docs.stripe.com/currencies#minor-units)."
                                   nullable: false
-                              description: A non-negative integer representing the
-                                amount in the smallest currency unit.
+                              description: "The amount, as a non-negative integer\
+                                \ `value` in the smallest currency unit and its `currency`."
                           description: An estimate of the monthly revenue of the business.
                         phone:
                           type: string
@@ -163656,9 +163838,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -163684,9 +163869,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -163783,15 +163971,13 @@ paths:
                               value: government_instrumentality
                             - description: An incorporated association.
                               value: incorporated_association
-                            - description: "An organization incorporated under US\
-                                \ state law with tax-exempt status as a nonprofit\
-                                \ (for example, 501(c)(3))."
+                            - description: "An incorporated organization recognized\
+                                \ as a nonprofit (for example, a US 501(c)(3) organization)."
                               value: incorporated_non_profit
-                            - description: "Also called ‘Limited Partnerships’ or\
-                                \ ‘Registered Ordinary Partnerships’, these are businesses\
-                                \ registered in Thailand owned by two or more people.\
-                                \ The business’ legal entity and its legal personality\
-                                \ is separated and distinct from the individual partners."
+                            - description: "A partnership of two or more owners that’\
+                                s registered as a legal entity, for example a registered\
+                                \ partnership in Thailand, or a German OHG or KG registered\
+                                \ with the commercial register (Handelsregister)."
                               value: incorporated_partnership
                             - description: A limited liability partnership.
                               value: limited_liability_partnership
@@ -163803,21 +163989,19 @@ paths:
                               value: multi_member_llc
                             - description: A private company.
                               value: private_company
-                            - description: "A business incorporated in a US state\
-                                \ that’s privately owned. It doesn’t have shares that\
-                                \ are traded on a public stock exchange. It’s also\
-                                \ called a closely-held corporation. If you’re a single-member\
-                                \ LLC that has elected to be treated as a corporation\
-                                \ for tax purposes, use this classification."
+                            - description: "A privately owned incorporated business\
+                                \ whose shares aren’t traded on a public stock exchange,\
+                                \ also called a closely-held corporation. In the US,\
+                                \ a single-member LLC that has elected to be treated\
+                                \ as a corporation for tax purposes uses this classification."
                               value: private_corporation
                             - description: A business jointly owned by two or more
                                 people that’s created through a partnership agreement.
                               value: private_partnership
                             - description: A public company.
                               value: public_company
-                            - description: A business incorporated under the laws
-                                of a US state. Ownership shares of this corporation
-                                are traded on a public stock exchange.
+                            - description: An incorporated business whose ownership
+                                shares are traded on a public stock exchange.
                               value: public_corporation
                             - description: A public corporation that is specifically
                                 listed.
@@ -163852,11 +164036,14 @@ paths:
                               value: unincorporated_partnership
                       description: Information about the company or business.
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: "The country in which the account holder resides,\
                         \ or in which the business is legally established. This should\
                         \ be an [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2)\
                         \ country code."
+                      format: country
+                      example: US
                     entity_type:
                       type: string
                       description: "The entity type represented by the Account. Ensure\
@@ -163894,9 +164081,12 @@ paths:
                                 type: string
                                 description: "City, district, suburb, town, or village."
                               country:
+                                pattern: "^[A-Z]{2}$"
                                 type: string
                                 description: "Two-letter country code ([ISO 3166-1\
                                   \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                format: country
+                                example: US
                               line1:
                                 type: string
                                 description: "Address line 1 (e.g., street, PO Box,\
@@ -163963,8 +164153,11 @@ paths:
                               type: string
                               description: "City, district, suburb, town, or village."
                             country:
+                              pattern: "^[A-Z]{2}$"
                               type: string
                               description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                              format: country
+                              example: US
                             line1:
                               type: string
                               description: "Address line 1 (e.g., street, PO Box,\
@@ -164180,10 +164373,8 @@ paths:
                             various informational requests.
                         email:
                           type: string
-                          description: The individual's email address. You can only
-                            set this field when the Account is configured as a `merchant`
-                            or `recipient`. Use `contact_email` as the primary contact
-                            email for this Account.
+                          description: The individual's email address. Use `contact_email`
+                            as the primary contact email for this Account.
                         given_name:
                           type: string
                           description: The individual's first name.
@@ -164528,7 +164719,7 @@ paths:
                                   - description: Documento de Identidad Migratorio
                                       para Extranjeros (DIMEX) - Costa Rica.
                                     value: cr_dimex
-                                  - description: Número de Indetificación Tributario
+                                  - description: Número de Identificación Tributario
                                       Especial (NITE) - Costa Rica.
                                     value: cr_nite
                                   - description: Passport Number - Costa Rica.
@@ -164929,7 +165120,10 @@ paths:
                           description: "The countries where the individual is a national.\
                             \ Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
                           items:
+                            pattern: "^[A-Z]{2}$"
                             type: string
+                            format: country
+                            example: US
                         phone:
                           type: string
                           description: |-
@@ -164990,9 +165184,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -165018,9 +165215,12 @@ paths:
                                   type: string
                                   description: "City, district, suburb, town, or village."
                                 country:
+                                  pattern: "^[A-Z]{2}$"
                                   type: string
                                   description: "Two-letter country code ([ISO 3166-1\
                                     \ alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                                  format: country
+                                  example: US
                                 line1:
                                   type: string
                                   description: "Address line 1 (e.g., street, PO Box,\
@@ -165227,6 +165427,7 @@ paths:
                 - $ref: '#/components/schemas/v2.error.cannot_add_connect_due_to_incompatible_default_payout_method'
                 - $ref: '#/components/schemas/v2.error.cannot_use_validate_location_on_customer_create'
                 - $ref: '#/components/schemas/v2.error.capability_cannot_be_unrequested_due_to_other_capability_requirement'
+                - $ref: '#/components/schemas/v2.error.capability_management_not_distributable'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_for_dashboard_type'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_for_entity_type_in_country'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_for_loss_collector'
@@ -165235,11 +165436,13 @@ paths:
                 - $ref: '#/components/schemas/v2.error.capability_not_available_in_platform_country'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_without_other_capability'
                 - $ref: '#/components/schemas/v2.error.capability_not_available_without_other_capability_in_country'
+                - $ref: '#/components/schemas/v2.error.capability_not_distributable'
                 - $ref: '#/components/schemas/v2.error.configuration_cannot_be_deactivated'
                 - $ref: '#/components/schemas/v2.error.configuration_cannot_be_deactivated_due_to_other_capability_requirement'
                 - $ref: '#/components/schemas/v2.error.configuration_cannot_be_deactivated_due_to_other_configuration'
                 - $ref: '#/components/schemas/v2.error.configuration_cannot_be_updated_while_deactivated'
                 - $ref: '#/components/schemas/v2.error.configuration_creation_invalid'
+                - $ref: '#/components/schemas/v2.error.configuration_not_distributable'
                 - $ref: '#/components/schemas/v2.error.cross_border_connected_account_creation_not_allowed'
                 - $ref: '#/components/schemas/v2.error.custom_account_beta'
                 - $ref: '#/components/schemas/v2.error.customer_invalid_tax_location'
@@ -165378,8 +165581,7 @@ paths:
           \ also be `application`."
         httpStatusCode: 400
       - code: account_controller_unsupported_configuration
-        description: Connect integration combination is not supported when UA beta
-          is disabled.
+        description: Connect integration combination is not supported.
         httpStatusCode: 400
       - code: account_controller_unsupported_configuration_private_preview
         description: Responsibility combinations is not supported in private preview.
@@ -165468,6 +165670,9 @@ paths:
         description: Feature cannot be unrequested due to being a requirement for
           another feature.
         httpStatusCode: 400
+      - code: capability_management_not_distributable
+        description: The platform cannot request this capability for connected accounts.
+        httpStatusCode: 400
       - code: capability_not_available_for_dashboard_type
         description: Feature cannot be requested for the dashboard type.
         httpStatusCode: 400
@@ -165497,6 +165702,9 @@ paths:
         description: Requested feature is not available without also requesting a
           different feature in your country.
         httpStatusCode: 400
+      - code: capability_not_distributable
+        description: Provisioning authority is restricted or rejected.
+        httpStatusCode: 400
       - code: configuration_cannot_be_deactivated
         description: Configuration cannot be deactivated.
         httpStatusCode: 400
@@ -165513,6 +165721,9 @@ paths:
         httpStatusCode: 400
       - code: configuration_creation_invalid
         description: Cannot create an account with an invalid configuration.
+        httpStatusCode: 400
+      - code: configuration_not_distributable
+        description: Provisioning authority has not been requested or is pending.
         httpStatusCode: 400
       - code: cross_border_connected_account_creation_not_allowed
         description: Cross-border connected account creation is not allowed for this
@@ -166275,10 +166486,13 @@ paths:
                   type: object
                   properties:
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: |-
                         Country in which the account holder resides, or in which the business is legally established.
                         Use two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2)).
+                      format: country
+                      example: US
                     email:
                       type: string
                       description: |-
@@ -170156,7 +170370,6 @@ paths:
           application/json:
             schema:
               required:
-              - financial_account
               - type
               type: object
               properties:
@@ -170166,10 +170379,13 @@ paths:
                   type: object
                   properties:
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: "The country where Stripe provisions the bank account.\
                         \ Each currency supports the country listed in its description.\
                         \ If omitted, Stripe selects that country."
+                      format: country
+                      example: US
                     currency:
                       type: string
                       description: "The currency of the bank account to provision.\
@@ -170745,14 +170961,16 @@ paths:
                   type: object
                   properties:
                     currency:
+                      pattern: "^[a-z_]{1,8}$"
                       type: string
                       description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                         \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                      format: currency
                       nullable: false
+                      example: usd
                     value:
                       type: integer
-                      description: "A non-negative integer representing how much to\
-                        \ charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                      description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                       nullable: false
                   description: The amount and currency to credit to the FinancialAccount.
                 description:
@@ -171225,8 +171443,6 @@ paths:
                         credited:
                           value: 1000
                           currency: usd
-                      delivery_options:
-                        bank_account: automatic
                       amount:
                         value: 1000
                         currency: usd
@@ -171236,7 +171452,6 @@ paths:
                       status: canceled
                       status_transitions:
                         canceled_at: 2023-04-26T23:14:58.321Z
-                      receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKKHhpqIGMgZRo1m_xhE6oQGUeczbdUAAGdSgXTI6R9NnQ_eY4wM5AiYAzeF5toQDEwk6sb74cUc8RCZq5DyHcAlT1SVg7l1aD0tUo8EmPzAAkMo_E0csmP-ANJqI53kErMF1ZY4sY9Z-eV7hAGhk3ATl0HgwfNMWjueJJ4I93-wybLjOfQtozFwQgXbSjvN_nYTF4XMPa_IEwFrzAnLnedX5YVZcQIE8o84-GeLtYCsh6Q
                       created: 2023-04-26T23:13:51.767Z
                       expected_arrival_date: 2023-04-28T00:00:00Z
                       recipient_notification:
@@ -171255,8 +171470,6 @@ paths:
                         credited:
                           value: 70
                           currency: usd
-                      delivery_options:
-                        bank_account: automatic
                       amount:
                         value: 70
                         currency: usd
@@ -171265,7 +171478,6 @@ paths:
                       description: Streamer earnings
                       status: processing
                       status_transitions: {}
-                      receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKKHhpqIGMgaHLLakVjE6oQGUBP4uoz2TYLGepLSM0zU62Irj-5PfTqRlvJwjXRX5AM0K0WPzvIl8BNGa1XqDxL1bJ3-L4kioq0lFL3iPVNmPQ4PxQZzl82wJD8WFZUSkFVMeug5VPGcMYmXtiUYYc9Ir3v2IIjUf213H-Jg3-v0432XfxdHnlrVoN_1okeCtH80xJC24j64hX2_5RrB7bCmCiUPF8MsyChh218bP3YqxEQ
                       created: 2023-04-26T23:12:35.952Z
                       expected_arrival_date: 2023-04-28T00:00:00Z
                       recipient_notification:
@@ -171302,8 +171514,6 @@ paths:
               credited:
                 value: 1000
                 currency: usd
-            delivery_options:
-              bank_account: automatic
             amount:
               value: 1000
               currency: usd
@@ -171313,7 +171523,6 @@ paths:
             status: canceled
             status_transitions:
               canceled_at: 2023-04-26T23:14:58.321Z
-            receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKKHhpqIGMgZRo1m_xhE6oQGUeczbdUAAGdSgXTI6R9NnQ_eY4wM5AiYAzeF5toQDEwk6sb74cUc8RCZq5DyHcAlT1SVg7l1aD0tUo8EmPzAAkMo_E0csmP-ANJqI53kErMF1ZY4sY9Z-eV7hAGhk3ATl0HgwfNMWjueJJ4I93-wybLjOfQtozFwQgXbSjvN_nYTF4XMPa_IEwFrzAnLnedX5YVZcQIE8o84-GeLtYCsh6Q
             created: 2023-04-26T23:13:51.767Z
             expected_arrival_date: 2023-04-28T00:00:00Z
             recipient_notification:
@@ -171332,8 +171541,6 @@ paths:
               credited:
                 value: 70
                 currency: usd
-            delivery_options:
-              bank_account: automatic
             amount:
               value: 70
               currency: usd
@@ -171342,7 +171549,6 @@ paths:
             description: Streamer earnings
             status: processing
             status_transitions: {}
-            receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKKHhpqIGMgaHLLakVjE6oQGUBP4uoz2TYLGepLSM0zU62Irj-5PfTqRlvJwjXRX5AM0K0WPzvIl8BNGa1XqDxL1bJ3-L4kioq0lFL3iPVNmPQ4PxQZzl82wJD8WFZUSkFVMeug5VPGcMYmXtiUYYc9Ir3v2IIjUf213H-Jg3-v0432XfxdHnlrVoN_1okeCtH80xJC24j64hX2_5RrB7bCmCiUPF8MsyChh218bP3YqxEQ
             created: 2023-04-26T23:12:35.952Z
             expected_arrival_date: 2023-04-28T00:00:00Z
             recipient_notification:
@@ -171377,14 +171583,16 @@ paths:
                   type: object
                   properties:
                     currency:
+                      pattern: "^[a-z_]{1,8}$"
                       type: string
                       description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                         \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                      format: currency
                       nullable: false
+                      example: usd
                     value:
                       type: integer
-                      description: "A non-negative integer representing how much to\
-                        \ charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                      description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                       nullable: false
                   description: The requested amount and currency for the OutboundPayment.
                 description:
@@ -171591,14 +171799,11 @@ paths:
                         currency: usd
                       recipient: acct_1Nv0FGQ9RKHgCVdK
                       payout_method: usba_test_61Nyd9YFBVUzLyxXZ16Nyc6oZ4SQv89ZZAqvHiCEC9VQ
-                    delivery_options:
-                      bank_account: automatic
                     statement_descriptor: Payment for streaming
                     cancelable: true
                     description: Streamer earnings
                     status: processing
                     status_transitions: {}
-                    receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKOPfpqIGMgZn4xRNQi06oQGUu_fPQJBHgptVXysoOIKNwdFbokEtoKYNk662ox8FRx8ldoJpnlZyFXloJjMW5AQ5dqSks8HidH5PkHyYO91-dYHRZ8kj93mfh2l_efexFDN6EmiZj21RiNDALXuagy2MHFmfrkh6ZiAnjp-MOgqg8IM1RA5Ry5IDL-21Xiair1jWxuVJb3inbrbntL3nk6yjUtXcd_QLofG-Sj2Yz9-NEA
                     created: 2023-04-26T23:12:35.952Z
                     expected_arrival_date: 2023-04-28T00:00:00Z
                     recipient_notification:
@@ -171730,14 +171935,11 @@ paths:
               currency: usd
             recipient: acct_1Nv0FGQ9RKHgCVdK
             payout_method: usba_test_61Nyd9YFBVUzLyxXZ16Nyc6oZ4SQv89ZZAqvHiCEC9VQ
-          delivery_options:
-            bank_account: automatic
           statement_descriptor: Payment for streaming
           cancelable: true
           description: Streamer earnings
           status: processing
           status_transitions: {}
-          receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKOPfpqIGMgZn4xRNQi06oQGUu_fPQJBHgptVXysoOIKNwdFbokEtoKYNk662ox8FRx8ldoJpnlZyFXloJjMW5AQ5dqSks8HidH5PkHyYO91-dYHRZ8kj93mfh2l_efexFDN6EmiZj21RiNDALXuagy2MHFmfrkh6ZiAnjp-MOgqg8IM1RA5Ry5IDL-21Xiair1jWxuVJb3inbrbntL3nk6yjUtXcd_QLofG-Sj2Yz9-NEA
           created: 2023-04-26T23:12:35.952Z
           expected_arrival_date: 2023-04-28T00:00:00Z
           recipient_notification:
@@ -172116,8 +172318,6 @@ paths:
                         currency: usd
                       recipient: acct_1Nv0FGQ9RKHgCVdK
                       payout_method: usba_test_61Nyd9YFBVUzLyxXZ16Nyc6oZ4SQv89ZZAqvHiCEC9VQ
-                    delivery_options:
-                      bank_account: automatic
                     amount:
                       value: 1000
                       currency: usd
@@ -172126,7 +172326,6 @@ paths:
                     description: Streamer earnings
                     status: processing
                     status_transitions: {}
-                    receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKMPgpqIGMgbztcBwNg46oQGUmYI69-O84chYtSQDFeO22gsaZPBsi9OkhxmOvY_z5ElXLqPGy_WUkLZ0XuCmjerVOR-ZnrOKDcHldqWvsxHXRaRnjq2SLu5V7tJaYWNe3_Vy2VhWmJ8H09qAOl8HxjS9prFckpisbEa_1u53hKgIXZVoI4FEOVWgFcf0-d7ev6zL728kPw-QcXbRkPi-wwaIXwxRNbyTpsBi6KzQ7PTqlg
                     created: 2023-04-26T23:12:35.952Z
                     expected_arrival_date: 2023-04-28T00:00:00Z
                     recipient_notification:
@@ -172160,8 +172359,6 @@ paths:
               currency: usd
             recipient: acct_1Nv0FGQ9RKHgCVdK
             payout_method: usba_test_61Nyd9YFBVUzLyxXZ16Nyc6oZ4SQv89ZZAqvHiCEC9VQ
-          delivery_options:
-            bank_account: automatic
           amount:
             value: 1000
             currency: usd
@@ -172170,7 +172367,6 @@ paths:
           description: Streamer earnings
           status: processing
           status_transitions: {}
-          receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKMPgpqIGMgbztcBwNg46oQGUmYI69-O84chYtSQDFeO22gsaZPBsi9OkhxmOvY_z5ElXLqPGy_WUkLZ0XuCmjerVOR-ZnrOKDcHldqWvsxHXRaRnjq2SLu5V7tJaYWNe3_Vy2VhWmJ8H09qAOl8HxjS9prFckpisbEa_1u53hKgIXZVoI4FEOVWgFcf0-d7ev6zL728kPw-QcXbRkPi-wwaIXwxRNbyTpsBi6KzQ7PTqlg
           created: 2023-04-26T23:12:35.952Z
           expected_arrival_date: 2023-04-28T00:00:00Z
           recipient_notification:
@@ -172217,8 +172413,6 @@ paths:
                       credited:
                         value: 1000
                         currency: usd
-                    delivery_options:
-                      bank_account: automatic
                     amount:
                       value: 1000
                       currency: usd
@@ -172228,7 +172422,6 @@ paths:
                     status: canceled
                     status_transitions:
                       canceled_at: 2023-04-26T23:14:58.321Z
-                    receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKPLgpqIGMgZBx27xZEo6oQGUR30NbXwz1j0WmxEwLevKOXOcTPmzD_FcmosVpuqn-OYyZtJjGelbPMVU6VGQT36biU_sfx4lsdhauww6kFoxVbgqBsU-VAjmQdZEc-fVKIz9JBsMHJhyKFDpL3kCh8gXp0IF54EDL5i4FQNlRkov2Y6_MOKiwR98wDF3DygpktUvh9uL9W8qTlhLu0Gd3qRFszuKzWdLva2hs_4139yZbQ
                     created: 2023-04-26T23:13:51.767Z
                     expected_arrival_date: 2023-04-28T00:00:00Z
                     recipient_notification:
@@ -172265,8 +172458,6 @@ paths:
             credited:
               value: 1000
               currency: usd
-          delivery_options:
-            bank_account: automatic
           amount:
             value: 1000
             currency: usd
@@ -172276,7 +172467,6 @@ paths:
           status: canceled
           status_transitions:
             canceled_at: 2023-04-26T23:14:58.321Z
-          receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKPLgpqIGMgZBx27xZEo6oQGUR30NbXwz1j0WmxEwLevKOXOcTPmzD_FcmosVpuqn-OYyZtJjGelbPMVU6VGQT36biU_sfx4lsdhauww6kFoxVbgqBsU-VAjmQdZEc-fVKIz9JBsMHJhyKFDpL3kCh8gXp0IF54EDL5i4FQNlRkov2Y6_MOKiwR98wDF3DygpktUvh9uL9W8qTlhLu0Gd3qRFszuKzWdLva2hs_4139yZbQ
           created: 2023-04-26T23:13:51.767Z
           expected_arrival_date: 2023-04-28T00:00:00Z
           recipient_notification:
@@ -173361,14 +173551,16 @@ paths:
                   type: object
                   properties:
                     currency:
+                      pattern: "^[a-z_]{1,8}$"
                       type: string
                       description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                         \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                      format: currency
                       nullable: false
+                      example: usd
                     value:
                       type: integer
-                      description: "A non-negative integer representing how much to\
-                        \ charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                      description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                       nullable: false
                   description: The monetary amount to be sent.
                 confirmation_method:
@@ -175898,14 +176090,16 @@ paths:
                   type: object
                   properties:
                     currency:
+                      pattern: "^[a-z_]{1,8}$"
                       type: string
                       description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                         \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                      format: currency
                       nullable: false
+                      example: usd
                     value:
                       type: integer
-                      description: "A non-negative integer representing how much to\
-                        \ charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                      description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                       nullable: false
                   description: Object containing the amount value and currency to
                     credit.
@@ -179450,6 +179644,14 @@ components:
           - active
           - inactive
           - pending
+        vipps_payments:
+          type: string
+          description: "The status of the Vipps capability of the account, or whether\
+            \ the account can directly process Vipps payments."
+          enum:
+          - active
+          - inactive
+          - pending
         wero_payments:
           type: string
           description: "The status of the Wero capability of the account, or whether\
@@ -179537,6 +179739,7 @@ components:
       - upi_payments
       - us_bank_account_ach_payments
       - us_bank_transfer_payments
+      - vipps_payments
       - wero_payments
       - zip_payments
     account_capability_future_requirements:
@@ -203683,7 +203886,7 @@ components:
         status:
           type: string
           description: "The status of the invoice, one of `draft`, `open`, `paid`,\
-            \ `uncollectible`, or `void`. [Learn more](https://docs.stripe.com/billing/invoices/workflow#workflow-overview)"
+            \ `uncollectible`, or `void`. [Learn more](https://docs.stripe.com/invoicing/overview#invoice-statuses)"
           nullable: true
           enum:
           - draft
@@ -204386,7 +204589,7 @@ components:
       description: |-
         Invoice Payments represent payments made against invoices. Invoice Payments can
         be accessed in two ways:
-        1. By expanding the `payments` field on the [Invoice](https://docs.stripe.com/api#invoice) resource.
+        1. By expanding the `payments` field on the [Invoice](/api/invoices/object#invoice_object-payments) resource.
         2. By using the Invoice Payment retrieve and list endpoints.
 
         Invoice Payments include the mapping between payment objects, such as Payment Intent, and Invoices.
@@ -205369,8 +205572,7 @@ components:
       properties:
         amount:
           type: integer
-          description: Amount (in the `currency` specified) of the invoice item. This
-            should always be equal to `unit_amount * quantity`.
+          description: Amount (in the `currency` specified) of the invoice item.
         currency:
           type: string
           description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
@@ -205809,6 +206011,7 @@ components:
             - twint
             - upi
             - us_bank_account
+            - vipps
             - wechat_pay
             x-stripeBypassValidation: true
       description: ""
@@ -213842,9 +214045,11 @@ components:
           description: "Set of [key-value pairs](https://docs.stripe.com/api/metadata)\
             \ that you can attach to an object. This can be useful for storing additional\
             \ information about the object in a structured format. Note that for line\
-            \ items with `type=subscription`, `metadata` reflects the current metadata\
-            \ from the subscription associated with the line item, unless the invoice\
-            \ line was directly updated with different metadata after creation."
+            \ items whose `parent.type` is `subscription_item_details` and that weren't\
+            \ generated from an invoice item (`parent.subscription_item_details.invoice_item`\
+            \ is null), `metadata` reflects the current metadata from the subscription\
+            \ associated with the line item, unless the invoice line was directly\
+            \ updated with different metadata after creation."
         object:
           type: string
           description: String representing the object's type. Objects of the same
@@ -250495,7 +250700,7 @@ components:
       description: |-
         A Tax Transaction records the tax collected from or refunded to your customer.
 
-        Related guide: [Calculate tax in your custom payment flow](https://docs.stripe.com/tax/custom#tax-transaction)
+        Related guide: [Calculate tax in your custom payment flow](https://docs.stripe.com/tax/payment-intent/custom#tax-transaction)
       x-expandableFields:
       - customer_details
       - line_items
@@ -252775,7 +252980,7 @@ components:
         transaction:
           maxLength: 5000
           type: string
-          description: "The [Tax Transaction](https://docs.stripe.com/api/tax/transaction/object)"
+          description: "The [Tax Transaction](https://docs.stripe.com/api/tax/transactions/object)"
       description: ""
       x-expandableFields: []
       x-stripeMostCommon:
@@ -253371,9 +253576,10 @@ components:
             \ tax rate of non-taxable jurisdictions."
         rate_type:
           type: string
-          description: Indicates the type of tax rate applied to the taxable amount.
-            This value can be `null` when no tax applies to the location. This field
-            is only present for TaxRates created by Stripe Tax.
+          description: "Indicates the type of tax rate applied to the taxable amount.\
+            \ For tax rates created by Stripe Tax, this value can be `null` when no\
+            \ tax applies to the location. For all other tax rates, the value is always\
+            \ `percentage`."
           nullable: true
           enum:
           - flat_amount
@@ -328345,8 +328551,11 @@ components:
                       type: object
                       properties:
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: The identified tax country of the customer.
+                          format: country
+                          example: US
                         state:
                           type: string
                           description: "The identified tax state, county, province,\
@@ -328606,8 +328815,11 @@ components:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -336325,8 +336537,11 @@ components:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -337983,9 +338198,12 @@ components:
           type: object
           properties:
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                 \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+              format: currency
+              example: usd
             locales:
               type: array
               description: "The Account's preferred locales (languages), ordered by\
@@ -340097,8 +340315,11 @@ components:
                         type: string
                         description: "City, district, suburb, town, or village."
                       country:
+                        pattern: "^[A-Z]{2}$"
                         type: string
                         description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                        format: country
+                        example: US
                       line1:
                         type: string
                         description: "Address line 1 (e.g., street, PO Box, or company\
@@ -340136,8 +340357,11 @@ components:
                       type: string
                       description: "City, district, suburb, town, or village."
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                      format: country
+                      example: US
                     line1:
                       type: string
                       description: "Address line 1 (e.g., street, PO Box, or company\
@@ -340166,14 +340390,17 @@ components:
                       type: object
                       properties:
                         currency:
+                          pattern: "^[a-z_]{1,8}$"
                           type: string
                           description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                             \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                          format: currency
                           nullable: false
+                          example: usd
                         value:
                           type: integer
-                          description: "A non-negative integer representing how much\
-                            \ to charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                          description: "An integer amount in the [smallest currency\
+                            \ unit](https://docs.stripe.com/currencies#minor-units)."
                           nullable: false
                       description: "Annual revenue amount in minor currency units\
                         \ (for example, '123' for 1.23 USD)."
@@ -340739,7 +340966,7 @@ components:
                           - description: Cédula de Persona Jurídica (CPJ) - Costa
                               Rica.
                             value: cr_cpj
-                          - description: Número de Indetificación Tributario Especial
+                          - description: Número de Identificación Tributario Especial
                               (NITE) - Costa Rica.
                             value: cr_nite
                           - description: Αριθμός Εγγραφής Εταιρείας - Cyprus.
@@ -341022,14 +341249,17 @@ components:
                       type: object
                       properties:
                         currency:
+                          pattern: "^[a-z_]{1,8}$"
                           type: string
                           description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                             \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                          format: currency
                           nullable: false
+                          example: usd
                         value:
                           type: integer
-                          description: "A non-negative integer representing how much\
-                            \ to charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                          description: "An integer amount in the [smallest currency\
+                            \ unit](https://docs.stripe.com/currencies#minor-units)."
                           nullable: false
                       description: "Estimated monthly revenue amount in minor currency\
                         \ units (for example, '123' for 1.23 USD)."
@@ -341068,8 +341298,11 @@ components:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -341095,8 +341328,11 @@ components:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -341193,14 +341429,13 @@ components:
                       value: government_instrumentality
                     - description: An incorporated association.
                       value: incorporated_association
-                    - description: "An organization incorporated under US state law\
-                        \ with tax-exempt status as a nonprofit (for example, 501(c)(3))."
+                    - description: "An incorporated organization recognized as a nonprofit\
+                        \ (for example, a US 501(c)(3) organization)."
                       value: incorporated_non_profit
-                    - description: "Also called ‘Limited Partnerships’ or ‘Registered\
-                        \ Ordinary Partnerships’, these are businesses registered\
-                        \ in Thailand owned by two or more people. The business’ legal\
-                        \ entity and its legal personality is separated and distinct\
-                        \ from the individual partners."
+                    - description: "A partnership of two or more owners that’s registered\
+                        \ as a legal entity, for example a registered partnership\
+                        \ in Thailand, or a German OHG or KG registered with the commercial\
+                        \ register (Handelsregister)."
                       value: incorporated_partnership
                     - description: A limited liability partnership.
                       value: limited_liability_partnership
@@ -341211,20 +341446,19 @@ components:
                       value: multi_member_llc
                     - description: A private company.
                       value: private_company
-                    - description: "A business incorporated in a US state that’s privately\
-                        \ owned. It doesn’t have shares that are traded on a public\
-                        \ stock exchange. It’s also called a closely-held corporation.\
-                        \ If you’re a single-member LLC that has elected to be treated\
-                        \ as a corporation for tax purposes, use this classification."
+                    - description: "A privately owned incorporated business whose\
+                        \ shares aren’t traded on a public stock exchange, also called\
+                        \ a closely-held corporation. In the US, a single-member LLC\
+                        \ that has elected to be treated as a corporation for tax\
+                        \ purposes uses this classification."
                       value: private_corporation
                     - description: A business jointly owned by two or more people
                         that’s created through a partnership agreement.
                       value: private_partnership
                     - description: A public company.
                       value: public_company
-                    - description: A business incorporated under the laws of a US
-                        state. Ownership shares of this corporation are traded on
-                        a public stock exchange.
+                    - description: An incorporated business whose ownership shares
+                        are traded on a public stock exchange.
                       value: public_corporation
                     - description: A public corporation that is specifically listed.
                       value: public_listed_corporation
@@ -341258,11 +341492,14 @@ components:
                       value: unincorporated_partnership
               description: Information about the company or business.
             country:
+              pattern: "^[A-Z]{2}$"
               type: string
               description: "The country in which the account holder resides, or in\
                 \ which the business is legally established. This should be an [ISO\
                 \ 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2)\
                 \ country code."
+              format: country
+              example: US
             entity_type:
               type: string
               description: "The entity type represented by the Account. Ensure this\
@@ -341312,8 +341549,11 @@ components:
                         type: string
                         description: "City, district, suburb, town, or village."
                       country:
+                        pattern: "^[A-Z]{2}$"
                         type: string
                         description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                        format: country
+                        example: US
                       line1:
                         type: string
                         description: "Address line 1 (e.g., street, PO Box, or company\
@@ -341402,8 +341642,11 @@ components:
                       type: string
                       description: "City, district, suburb, town, or village."
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                      format: country
+                      example: US
                     line1:
                       type: string
                       description: "Address line 1 (e.g., street, PO Box, or company\
@@ -341621,9 +341864,8 @@ components:
                     informational requests.
                 email:
                   type: string
-                  description: The individual's email address. You can only set this
-                    field when the Account is configured as a `merchant` or `recipient`.
-                    Use `contact_email` as the primary contact email for this Account.
+                  description: The individual's email address. Use `contact_email`
+                    as the primary contact email for this Account.
                 given_name:
                   type: string
                   description: The individual's first name.
@@ -341962,7 +342204,7 @@ components:
                           - description: Documento de Identidad Migratorio para Extranjeros
                               (DIMEX) - Costa Rica.
                             value: cr_dimex
-                          - description: Número de Indetificación Tributario Especial
+                          - description: Número de Identificación Tributario Especial
                               (NITE) - Costa Rica.
                             value: cr_nite
                           - description: Passport Number - Costa Rica.
@@ -342339,7 +342581,10 @@ components:
                   description: "The countries where the individual is a national.\
                     \ Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
                   items:
+                    pattern: "^[A-Z]{2}$"
                     type: string
+                    format: country
+                    example: US
                 object:
                   type: string
                   description: String representing the object's type. Objects of the
@@ -342419,8 +342664,11 @@ components:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -342446,8 +342694,11 @@ components:
                           type: string
                           description: "City, district, suburb, town, or village."
                         country:
+                          pattern: "^[A-Z]{2}$"
                           type: string
                           description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                          format: country
+                          example: US
                         line1:
                           type: string
                           description: "Address line 1 (e.g., street, PO Box, or company\
@@ -347438,8 +347689,11 @@ components:
                 type: string
                 description: "City, district, suburb, town, or village."
               country:
+                pattern: "^[A-Z]{2}$"
                 type: string
                 description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                format: country
+                example: US
               line1:
                 type: string
                 description: "Address line 1 (e.g., street, PO Box, or company name)."
@@ -347524,8 +347778,11 @@ components:
               type: string
               description: "City, district, suburb, town, or village."
             country:
+              pattern: "^[A-Z]{2}$"
               type: string
               description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+              format: country
+              example: US
             line1:
               type: string
               description: "Address line 1 (e.g., street, PO Box, or company name)."
@@ -348066,7 +348323,7 @@ components:
                   - description: Documento de Identidad Migratorio para Extranjeros
                       (DIMEX) - Costa Rica.
                     value: cr_dimex
-                  - description: Número de Indetificación Tributario Especial (NITE)
+                  - description: Número de Identificación Tributario Especial (NITE)
                       - Costa Rica.
                     value: cr_nite
                   - description: Passport Number - Costa Rica.
@@ -348435,7 +348692,10 @@ components:
           description: "The countries where the person is a national. Two-letter country\
             \ code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
           items:
+            pattern: "^[A-Z]{2}$"
             type: string
+            format: country
+            example: US
         object:
           type: string
           description: String representing the object's type. Objects of the same
@@ -348510,8 +348770,11 @@ components:
                   type: string
                   description: "City, district, suburb, town, or village."
                 country:
+                  pattern: "^[A-Z]{2}$"
                   type: string
                   description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                  format: country
+                  example: US
                 line1:
                   type: string
                   description: "Address line 1 (e.g., street, PO Box, or company name)."
@@ -348535,8 +348798,11 @@ components:
                   type: string
                   description: "City, district, suburb, town, or village."
                 country:
+                  pattern: "^[A-Z]{2}$"
                   type: string
                   description: "Two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2))."
+                  format: country
+                  example: US
                 line1:
                   type: string
                   description: "Address line 1 (e.g., street, PO Box, or company name)."
@@ -349670,10 +349936,13 @@ components:
           type: object
           properties:
             country:
+              pattern: "^[A-Z]{2}$"
               type: string
               description: |-
                 Country in which the account holder resides, or in which the business is legally established.
                 Use two-letter country code ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2)).
+              format: country
+              example: US
             email:
               type: string
               description: |-
@@ -349892,8 +350161,8 @@ components:
                 The live mode owner account of the sandbox has completed onboarding and is ready to go live.
                 This is the terminal state and the claimable sandbox will no longer be updated in this status.
               value: live
-            - description: Sandbox has not been claimed. Use the `claim_url` to claim
-                the sandbox.
+            - description: Sandbox has not been claimed. Use `onboarding_link_details.url`
+                to claim the sandbox.
               value: unclaimed
       description: |-
         A claimable sandbox is a Stripe sandbox that a user can claim into a new or existing Stripe account
@@ -352119,8 +352388,7 @@ components:
               type: string
               description: A user-friendly message that can be shown to end-users
           description: Information about the error that occurred
-      description: Connect integration combination is not supported when UA beta is
-        disabled.
+      description: Connect integration combination is not supported.
       x-stripeError:
         code: account_controller_unsupported_configuration
         httpStatusCode: 400
@@ -354259,6 +354527,32 @@ components:
       x-stripeError:
         code: capability_cannot_be_unrequested_due_to_other_capability_requirement
         httpStatusCode: 400
+    v2.error.capability_management_not_distributable:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - capability_management_not_distributable
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: The platform cannot request this capability for connected accounts.
+      x-stripeError:
+        code: capability_management_not_distributable
+        httpStatusCode: 400
     v2.error.capability_not_active:
       required:
       - error
@@ -354534,6 +354828,32 @@ components:
         feature in your country.
       x-stripeError:
         code: capability_not_available_without_other_capability_in_country
+        httpStatusCode: 400
+    v2.error.capability_not_distributable:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - capability_not_distributable
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: Provisioning authority is restricted or rejected.
+      x-stripeError:
+        code: capability_not_distributable
         httpStatusCode: 400
     v2.error.card_payout_method_not_supported:
       required:
@@ -355001,6 +355321,32 @@ components:
       description: Cannot create an account with an invalid configuration.
       x-stripeError:
         code: configuration_creation_invalid
+        httpStatusCode: 400
+    v2.error.configuration_not_distributable:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - configuration_not_distributable
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: Provisioning authority has not been requested or is pending.
+      x-stripeError:
+        code: configuration_not_distributable
         httpStatusCode: 400
     v2.error.connect_identity_not_verified:
       required:
@@ -362265,6 +362611,7 @@ components:
         error:
           required:
           - code
+          - doc_url
           - message
           - user_message
           type: object
@@ -362275,6 +362622,9 @@ components:
                 \ programmatically"
               enum:
               - tos_acceptance_on_behalf_not_allowed
+            doc_url:
+              type: string
+              description: A URL to more information about the error reported
             message:
               type: string
               description: A human-readable message providing more details about the
@@ -363596,14 +363946,16 @@ components:
           type: object
           properties:
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                 \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+              format: currency
               nullable: false
+              example: usd
             value:
               type: integer
-              description: "A non-negative integer representing how much to charge\
-                \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+              description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
               nullable: false
           description: The amount of the Adjustment.
         created:
@@ -363881,14 +364233,16 @@ components:
                 type: object
                 properties:
                   currency:
+                    pattern: "^[a-z_]{1,8}$"
                     type: string
                     description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                       \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                    format: currency
                     nullable: false
+                    example: usd
                   value:
                     type: integer
-                    description: "A non-negative integer representing how much to\
-                      \ charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                    description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                     nullable: false
               description: Balance available for money movement.
             inbound_pending:
@@ -363900,14 +364254,16 @@ components:
                 type: object
                 properties:
                   currency:
+                    pattern: "^[a-z_]{1,8}$"
                     type: string
                     description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                       \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                    format: currency
                     nullable: false
+                    example: usd
                   value:
                     type: integer
-                    description: "A non-negative integer representing how much to\
-                      \ charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                    description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                     nullable: false
               description: Balance of inbound funds that aren't yet available for
                 money movement and will later move to the `available` balance.
@@ -363920,14 +364276,16 @@ components:
                 type: object
                 properties:
                   currency:
+                    pattern: "^[a-z_]{1,8}$"
                     type: string
                     description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                       \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                    format: currency
                     nullable: false
+                    example: usd
                   value:
                     type: integer
-                    description: "A non-negative integer representing how much to\
-                      \ charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                    description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                     nullable: false
               description: Balance of funds being used for pending outbound money
                 movements.
@@ -363935,9 +364293,12 @@ components:
             The FinancialAccount's balance, split into `available`, `inbound_pending`, and `outbound_pending` balances.
             Each balance is a hash keyed by lowercase currency codes, with an amount for each currency.
         country:
+          pattern: "^[A-Z]{2}$"
           type: string
           description: "Open Enum. The country where the LegalEntity associated with\
             \ the FinancialAccount is based, represented as a two-letter country code."
+          format: country
+          example: US
         created:
           type: string
           description: "Time at which the object was created. Represented as an RFC\
@@ -364029,7 +364390,10 @@ components:
                     description: Currencies eligible for deposit insurance at this
                       bank under this scheme.
                     items:
+                      pattern: "^[a-z_]{1,8}$"
                       type: string
+                      format: currency
+                      example: usd
                   type:
                     type: string
                     description: The deposit insurance scheme.
@@ -364049,7 +364413,10 @@ components:
               type: array
               description: The currencies that this FinancialAccount can hold.
               items:
+                pattern: "^[a-z_]{1,8}$"
                 type: string
+                format: currency
+                example: usd
           description: "If the FinancialAccount's `type` is `storage`, this hash contains\
             \ details specific to that type."
         type:
@@ -364490,7 +364857,6 @@ components:
       title: Financial Address
       required:
       - created
-      - financial_account
       - id
       - livemode
       - object
@@ -364533,8 +364899,11 @@ components:
                       type: string
                       description: City.
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: Country.
+                      format: country
+                      example: US
                     line1:
                       type: string
                       description: Address line 1.
@@ -364559,13 +364928,19 @@ components:
                   description: The ABA routing number.
               description: ABA bank account details (US).
             country:
+              pattern: "^[A-Z]{2}$"
               type: string
               description: |-
                 The country of the bank account. Always included in the response, but null while the bank
                 account is pending and its country is not yet known.
+              format: country
+              example: US
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: Open Enum. The currency of the bank account.
+              format: currency
+              example: usd
             iban:
               required:
               - account_holder_name
@@ -364644,9 +365019,12 @@ components:
           enum:
           - v2.money_management.financial_address
         settlement_currency:
+          pattern: "^[a-z_]{1,8}$"
           type: string
           description: Open Enum. The currency the FinancialAddress settles into the
             FinancialAccount.
+          format: currency
+          example: usd
         status:
           type: string
           description: Closed Enum. The status of the FinancialAddress.
@@ -365154,14 +365532,16 @@ components:
           type: object
           properties:
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                 \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+              format: currency
               nullable: false
+              example: usd
             value:
               type: integer
-              description: "A non-negative integer representing how much to charge\
-                \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+              description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
               nullable: false
           description: The amount in specified currency that will land in the FinancialAccount
             balance.
@@ -365186,14 +365566,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The amount in specified currency that was debited from
                 the Payment Method.
@@ -365247,14 +365629,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The amount by which the FinancialAccount balance is credited.
             financial_account:
@@ -366910,14 +367294,16 @@ components:
           type: object
           properties:
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                 \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+              format: currency
               nullable: false
+              example: usd
             value:
               type: integer
-              description: "A non-negative integer representing how much to charge\
-                \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+              description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
               nullable: false
           description: The amount and currency requested for this OutboundPayment.
         cancelable:
@@ -366937,7 +367323,7 @@ components:
         expected_arrival_date:
           type: string
           description: |-
-            The date when funds are expected to arrive in the payout method. This field is not set if the payout method is in a `failed`, `canceled`, or `returned` state.
+            The date when funds are expected to arrive in the payout method. This field is not set if the OutboundPayment is in a `failed` or `returned` state.
             Represented as a RFC 3339 date & time UTC value in millisecond precision, for example: 2022-09-18T13:22:18.123Z.
           format: date-time
         from:
@@ -366953,14 +367339,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: "The monetary amount debited from the sender, only set\
                 \ on responses."
@@ -367229,14 +367617,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The monetary amount being credited to the payout method.
             payout_method:
@@ -367390,8 +367780,6 @@ components:
             currency: usd
           recipient: acct_1Nv0FGQ9RKHgCVdK
           payout_method: usba_test_61Nyd9YFBVUzLyxXZ16Nyc6oZ4SQv89ZZAqvHiCEC9VQ
-        delivery_options:
-          bank_account: automatic
         amount:
           value: 1000
           currency: usd
@@ -367400,15 +367788,10 @@ components:
         description: Streamer earnings
         status: processing
         status_transitions: {}
-        receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKMPgpqIGMgbztcBwNg46oQGUmYI69-O84chYtSQDFeO22gsaZPBsi9OkhxmOvY_z5ElXLqPGy_WUkLZ0XuCmjerVOR-ZnrOKDcHldqWvsxHXRaRnjq2SLu5V7tJaYWNe3_Vy2VhWmJ8H09qAOl8HxjS9prFckpisbEa_1u53hKgIXZVoI4FEOVWgFcf0-d7ev6zL728kPw-QcXbRkPi-wwaIXwxRNbyTpsBi6KzQ7PTqlg
         created: 2023-04-26T23:12:35.952Z
         expected_arrival_date: 2023-04-28T00:00:00Z
         recipient_notification:
           setting: configured
-        trace_id:
-          status: pending
-          value: ""
-        outbound_payment_quote: null
       x-resourceId: v2.money_management.outbound_payment
       x-stableId: v2_resource_outbound_payment
       x-stripeDocsSamples:
@@ -367426,8 +367809,6 @@ components:
               currency: usd
             recipient: acct_1Nv0FGQ9RKHgCVdK
             payout_method: usba_test_61Nyd9YFBVUzLyxXZ16Nyc6oZ4SQv89ZZAqvHiCEC9VQ
-          delivery_options:
-            bank_account: automatic
           amount:
             value: 1000
             currency: usd
@@ -367436,15 +367817,10 @@ components:
           description: Streamer earnings
           status: processing
           status_transitions: {}
-          receipt_url: https://payments.stripe.com/transaction_receipt/CCMaIwohd2tzcF90ZXN0XzZOeWJISVo0U1EzTE9SZTRycHVOR0RJKMPgpqIGMgbztcBwNg46oQGUmYI69-O84chYtSQDFeO22gsaZPBsi9OkhxmOvY_z5ElXLqPGy_WUkLZ0XuCmjerVOR-ZnrOKDcHldqWvsxHXRaRnjq2SLu5V7tJaYWNe3_Vy2VhWmJ8H09qAOl8HxjS9prFckpisbEa_1u53hKgIXZVoI4FEOVWgFcf0-d7ev6zL728kPw-QcXbRkPi-wwaIXwxRNbyTpsBi6KzQ7PTqlg
           created: 2023-04-26T23:12:35.952Z
           expected_arrival_date: 2023-04-28T00:00:00Z
           recipient_notification:
             setting: configured
-          trace_id:
-            status: pending
-            value: ""
-          outbound_payment_quote: null
       x-stripeOperations:
       - method_name: list
         method_on: service
@@ -368833,14 +369209,16 @@ components:
           type: object
           properties:
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                 \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+              format: currency
               nullable: false
+              example: usd
             value:
               type: integer
-              description: "A non-negative integer representing how much to charge\
-                \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+              description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
               nullable: false
           description: The monetary amount to be sent.
         confirmation_method:
@@ -368888,14 +369266,16 @@ components:
                 type: object
                 properties:
                   currency:
+                    pattern: "^[a-z_]{1,8}$"
                     type: string
                     description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                       \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                    format: currency
                     nullable: false
+                    example: usd
                   value:
                     type: integer
-                    description: "A non-negative integer representing how much to\
-                      \ charge in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                    description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                     nullable: false
                 description: The fee amount.
               network_fee_details:
@@ -369021,14 +369401,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: Estimated amount to be debited from the financial account.
             financial_account:
@@ -369478,14 +369860,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: Estimated amount to be credited to the recipient in the
                 destination currency.
@@ -371656,14 +372040,16 @@ components:
           type: object
           properties:
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                 \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+              format: currency
               nullable: false
+              example: usd
             value:
               type: integer
-              description: "A non-negative integer representing how much to charge\
-                \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+              description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
               nullable: false
           description: The amount and currency credited to the FinancialAccount.
         amount_received:
@@ -371673,14 +372059,16 @@ components:
           type: object
           properties:
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                 \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+              format: currency
               nullable: false
+              example: usd
             value:
               type: integer
-              description: "A non-negative integer representing how much to charge\
-                \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+              description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
               nullable: false
           description: "The amount and currency Stripe received from the external\
             \ source, before any conversion or fees."
@@ -371814,8 +372202,11 @@ components:
                       description: The BIC/SWIFT code of the account that originated
                         the transfer.
                     country:
+                      pattern: "^[A-Z]{2}$"
                       type: string
                       description: The origination country of the bank transfer.
+                      format: country
+                      example: US
                     iban:
                       type: string
                       description: The IBAN that originated the transfer.
@@ -373569,14 +373960,16 @@ components:
           type: object
           properties:
             currency:
+              pattern: "^[a-z_]{1,8}$"
               type: string
               description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                 \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+              format: currency
               nullable: false
+              example: usd
             value:
               type: integer
-              description: "A non-negative integer representing how much to charge\
-                \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+              description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
               nullable: false
           description: The amount of the Transaction.
         balance_impact:
@@ -373593,14 +373986,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The change to the available balance.
             inbound_pending:
@@ -373610,14 +374005,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The change to the `inbound_pending` balance.
             outbound_pending:
@@ -373627,14 +374024,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The change to the `outbound_pending` balance.
           description: |-
@@ -374309,14 +374708,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The change to the available balance.
             inbound_pending:
@@ -374326,14 +374727,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The change to the `inbound_pending` balance.
             outbound_pending:
@@ -374343,14 +374746,16 @@ components:
               type: object
               properties:
                 currency:
+                  pattern: "^[a-z_]{1,8}$"
                   type: string
                   description: "Three-letter [ISO currency code](https://www.iso.org/iso-4217-currency-codes.html),\
                     \ in lowercase. Must be a [supported currency](https://stripe.com/docs/currencies)."
+                  format: currency
                   nullable: false
+                  example: usd
                 value:
                   type: integer
-                  description: "A non-negative integer representing how much to charge\
-                    \ in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
+                  description: "An integer amount in the [smallest currency unit](https://docs.stripe.com/currencies#minor-units)."
                   nullable: false
               description: The change to the `outbound_pending` balance.
           description: The change to the FinancialAccount's balance that takes effect

@@ -1377,6 +1377,15 @@ components:
             - inactive
             - pending
           type: string
+        vipps_payments:
+          description: >-
+            The status of the Vipps capability of the account, or whether the
+            account can directly process Vipps payments.
+          enum:
+            - active
+            - inactive
+            - pending
+          type: string
         wero_payments:
           description: >-
             The status of the Wero capability of the account, or whether the
@@ -1479,6 +1488,7 @@ components:
         - upi_payments
         - us_bank_account_ach_payments
         - us_bank_transfer_payments
+        - vipps_payments
         - wero_payments
         - zip_payments
     account_capability_future_requirements:
@@ -51546,6 +51556,8 @@ components:
             - out_for_delivery
             - processing
             - received
+            - rerouted
+            - returning_to_sender
           type: string
           x-stripeEnum:
             kind: open
@@ -51564,6 +51576,12 @@ components:
                 value: processing
               - description: The carrier attributed possession of the shipment to itself.
                 value: received
+              - description: >-
+                  The carrier is sending the shipment to a different delivery
+                  address.
+                value: rerouted
+              - description: The carrier is returning the shipment to the sender.
+                value: returning_to_sender
         location:
           anyOf:
             - $ref: >-
@@ -315426,12 +315444,85 @@ paths:
                             - first6
                             - last4
                             - number
+                        cashapp:
+                          description: Inline Cash App Pay details.
+                          properties:
+                            buyer_id:
+                              description: >-
+                                A unique and immutable identifier assigned by
+                                Cash App to every buyer.
+                              maxLength: 5000
+                              type: string
+                            cashtag:
+                              description: A public identifier for buyers using Cash App.
+                              maxLength: 5000
+                              type: string
+                          required:
+                            - buyer_id
+                          title: cashapp_details
+                          type: object
+                          x-stripeMostCommon:
+                            - buyer_id
+                            - cashtag
                         payment_method:
                           description: >-
                             ID of the payment method used in this payment
                             evaluation.
                           maxLength: 5000
                           type: string
+                        paypal:
+                          description: Inline PayPal details.
+                          properties:
+                            country:
+                              description: >-
+                                Two-letter ISO code representing the buyer's
+                                country.
+                              maxLength: 5000
+                              type: string
+                            payer_email:
+                              description: PayPal account owner's email.
+                              maxLength: 5000
+                              type: string
+                            payer_id:
+                              description: >-
+                                PayPal account PayerID. This identifier uniquely
+                                identifies the PayPal customer.
+                              maxLength: 5000
+                              type: string
+                            payer_name:
+                              description: PayPal account owner's full name.
+                              maxLength: 5000
+                              type: string
+                          required:
+                            - payer_email
+                            - payer_id
+                          title: paypal_details
+                          type: object
+                          x-stripeMostCommon:
+                            - country
+                            - payer_email
+                            - payer_id
+                            - payer_name
+                        type:
+                          description: >-
+                            Type of the inline payment method details. Required
+                            when `payment_method` is omitted.
+                          enum:
+                            - card
+                            - cashapp
+                            - paypal
+                          type: string
+                          x-stripeEnum:
+                            kind: open
+                            values:
+                              - description: >-
+                                  Masked/raw PAN card details to use as an
+                                  alternative to a payment_method token.
+                                value: card
+                              - description: Inline Cash App Pay details.
+                                value: cashapp
+                              - description: Inline PayPal details.
+                                value: paypal
                       required:
                         - payment_method
                       title: payment_method_details
@@ -315439,7 +315530,10 @@ paths:
                       x-stripeMostCommon:
                         - billing_details
                         - card
+                        - cashapp
                         - payment_method
+                        - paypal
+                        - type
                     shipping_details:
                       description: Shipping details for the payment evaluation.
                       properties:
@@ -319619,19 +319713,17 @@ paths:
         has a public dotted <code>field</code> path and a <code>reason</code> of
         <code>missing_value</code> or <code>invalid_value</code>.
 
-        Reviewed-field violations include a corrective <code>message</code>;
-        corrective messages for other
+        Violations include a corrective <code>message</code>. For an array
+        member, <code>target</code> identifies the
 
-        Form types are omitted. For an array member, <code>target</code>
-        identifies the member’s field path.
-
-        For a scalar value, <code>target</code> is explicitly null.</p>
+        member’s field path. For a scalar value or unsupported property,
+        <code>target</code> is explicitly null.</p>
 
 
-        <p>For example, a reviewed-fields submission with an out-of-date
-        timestamp and an omitted
+        <p>An out-of-date timestamp with an unsupported
+        <code>appeal.explanation</code> property returns
 
-        requested member returns both violations:</p>
+        both violations:</p>
 
 
         <p><code>json
@@ -319640,7 +319732,7 @@ paths:
          "error": {
          "type": "invalid_request_error",
          "code": "invalid_field_for_form_type",
-         "message": "Submitted fields are invalid for Form type reviewed_fields. See violations for details and corrective actions for these fields: ’reviewed_fields.attestation.attested_at’, ’reviewed_fields.attestation.fields’.",
+         "message": "Submitted fields are invalid for Form type reviewed_fields. See violations for details and corrective actions for these fields: ’reviewed_fields.attestation.attested_at’, ’appeal.explanation’.",
          "violations": [
          {
          "field": "reviewed_fields.attestation.attested_at",
@@ -319649,10 +319741,10 @@ paths:
          "target": null
          },
          {
-         "field": "reviewed_fields.attestation.fields",
-         "reason": "missing_value",
-         "message": "’defaults.profile.product_description’ is required by subject.fields_to_review but is missing from reviewed_fields.attestation.fields. Review this information, then include its path in the attestation.",
-         "target": "defaults.profile.product_description"
+         "field": "appeal.explanation",
+         "reason": "invalid_value",
+         "message": "The property ’appeal.explanation’ is not supported for Form type ’reviewed_fields’. Remove this property from your submission.",
+         "target": null
          }
          ]
          }
