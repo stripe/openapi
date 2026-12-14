@@ -22,6 +22,9 @@ jobs:
       (github.event_name == 'workflow_dispatch') || (github.event_name == 'release')
     name: Trigger generated code update
     runs-on: ubuntu-latest
+    # Repo secrets live in this environment, which only master and bot-created
+    # v* tags can deploy to. See RUN_DEVSDK-3820.
+    environment: publish
     steps:
     - name: Checkout openapi
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,12 +73,18 @@ jobs:
         send_on_success: false
         bot_token: ${{ secrets.SLACK_BOT_TOKEN }}
 
-  # stripe-mock is updated with latest versions of files straight from master
+  # stripe-mock is updated with latest versions of files straight from master.
+  # The ref check fails fast on dispatches from other refs; the environment's
+  # deployment policy is what actually withholds the credentials.
   publish-latest-master:
     if: >-
-      (github.event_name == 'workflow_dispatch') || (github.event_name == 'push')
+      github.ref == 'refs/heads/master' &&
+      ((github.event_name == 'workflow_dispatch') || (github.event_name == 'push'))
     name: Publish spec to stripe-mock
     runs-on: ubuntu-latest
+    # Repo secrets live in this environment, which only master and bot-created
+    # v* tags can deploy to. See RUN_DEVSDK-3820.
+    environment: publish
     steps:
     - name: Checkout openapi
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
