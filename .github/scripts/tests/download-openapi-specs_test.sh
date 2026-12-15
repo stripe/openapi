@@ -49,10 +49,9 @@ mkdir -p "$release_dir"
 test -f "$release_dir/openapi/spec3.sdk.json"
 test -f "$release_dir/openapi/fixtures3.json"
 test -f "$release_dir/latest/openapi.spec3.sdk.json"
-if grep -q '/ga/public\.' "$release_dir/curl.log"; then
-  echo "GA SDK sync unexpectedly downloaded the public unified variant" >&2
-  exit 1
-fi
+test -f "$release_dir/latest/openapi.spec3.json"
+grep -q '/2026-10-01\.clover/ga/public\.yaml$' "$release_dir/curl.log"
+grep -q '/2026-10-01\.clover/ga/public\.json$' "$release_dir/curl.log"
 if grep -q '/canary/' "$release_dir/curl.log"; then
   echo "Release downloads unexpectedly used the canary CDN path" >&2
   exit 1
@@ -80,6 +79,10 @@ grep -q '/2026-10-01\.clover/ga/canary/sdk\.json$' "$canary_dir/curl.log"
 grep -q '/2026-10-01\.clover/public_preview/canary/sdk\.json$' "$canary_dir/curl.log"
 grep -q '/2026-10-01\.clover/private_preview/canary/unified_spec3\.private_preview\.sdk\.json$' \
   "$canary_dir/curl.log"
+if grep -q '/public\.' "$canary_dir/curl.log"; then
+  echo "Canary download unexpectedly requested the public variant" >&2
+  exit 1
+fi
 
 ga_and_public_preview_dir="$TEST_ROOT/ga-and-public-preview"
 mkdir -p "$ga_and_public_preview_dir"
