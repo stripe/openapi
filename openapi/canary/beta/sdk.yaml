@@ -27,8 +27,8 @@ info:
   - id_bank_transfer_beta=v2
   - fx_quote_preview=v1
   x-stripeCommit:
-    v1: 11d1d87dc46176c71264bebfd4b8209c40de50ad
-    v2: dee8fbb37a6458c5b980ffa281101bc5ed25c68e
+    v1: 4ab9f4343b58711260705fa864ab32320166e59c
+    v2: 1e5ec8b7c6a71fe216175500420743a0a33ad034
   x-stripeReleasePhase: public_preview
   x-stripeSpecAudience: sdk
   x-stripeSpecFilename: spec3.public_preview.sdk
@@ -139139,6 +139139,7 @@ paths:
                   - match_status
                   - max_churn
                   - merchant_activity
+                  - merchant_credential_on_file_intent
                   - merchant_ids
                   - message_category
                   - metadata
@@ -221428,6 +221429,22 @@ paths:
               type: string
               description: Only return runs created at or before this time.
               format: date-time
+      - name: include
+        in: query
+        description: "Any optional includes (see [include-dependent response values](https://docs.stripe.com/api-includable-response-values))."
+        required: false
+        style: deepObject
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - usage
+            x-stripeEnum:
+              kind: open
+              values:
+              - description: Include each run's `usage`.
+                value: usage
       - name: limit
         in: query
         description: The maximum number of results per page. Defaults to 10. Maximum
@@ -221791,12 +221808,15 @@ paths:
             type: string
             enum:
             - result.inline
+            - usage
             x-stripeEnum:
               kind: open
               values:
               - description: Include the run's results inline rather than as a downloadable
                   file.
                 value: result.inline
+              - description: Include the run's `usage`.
+                value: usage
       - name: limit
         in: query
         description: The maximum number of inline `QueryRun` result rows to return.
@@ -442587,8 +442607,9 @@ components:
         execution_seconds:
           type: integer
           description: |-
-            Time the query engine spent executing the SQL, rounded to the nearest second.
-            Excludes queuing and result preparation. Null while running or if execution never started.
+            Execution duration, rounded to the nearest second, including engine queuing and result streaming.
+            Excludes time queued before submission to the query engine and subsequent result-file preparation.
+            Null while running or when execution timing is unavailable.
         format:
           type: string
           description: The file format of the result. Only applicable when the result
@@ -442912,6 +442933,24 @@ components:
               description: Time at which the run succeeded.
               format: date-time
           description: Timestamps of when the `QueryRun` entered each terminal status.
+        usage:
+          required:
+          - units
+          type: object
+          properties:
+            units:
+              type: string
+              description: |-
+                The number of usage units the run consumed. This is a non-negative integer. It is 0 for a run that
+                failed or was canceled, and for a run that did no billable work, such as one served from the query
+                engine's cache or one that returned no rows. It is independent of credits, trials, and rates.
+              format: int64
+          description: |-
+            The usage the `QueryRun` consumed, for example `{"units": "2"}`. Populated only when you request
+            `usage` with `include` on retrieve or list. Null when you omit the include, always null on create,
+            and null while the run is queued or running. Also null, permanently, when usage is unavailable for
+            the run, such as a run that finished before usage charging was active for your account. Units are
+            independent of credits, trials, and rates.
       description: |-
         The `QueryRun` resource represents an execution of ad-hoc SQL. Once created, Stripe
         processes the query. When the query has finished running, the object
@@ -444370,8 +444409,9 @@ components:
         execution_seconds:
           type: integer
           description: |-
-            Time the query engine spent executing the SQL, rounded to the nearest second.
-            Excludes queuing and result preparation. Null while running or if execution never started.
+            Execution duration, rounded to the nearest second, including engine queuing and result streaming.
+            Excludes time queued before submission to the query engine and subsequent result-file preparation.
+            Null while running or when execution timing is unavailable.
         format:
           type: string
           description: The file format of the result.
