@@ -74,6 +74,8 @@ tags:
   x-kind: api-group
 - name: extend/objects
   x-kind: api-group
+- name: growth
+  x-kind: api-group
 - name: iam
   x-kind: api-group
 - name: money_management
@@ -3762,7 +3764,6 @@ paths:
                   - giropay_payments
                   - gopay_payments
                   - grabpay_payments
-                  - gross_settlement
                   - id_bank_transfer_payments
                   - id_bank_transfer_payments_bca
                   - id_credit_transfer_payments
@@ -7831,7 +7832,6 @@ paths:
                   - giropay_payments
                   - gopay_payments
                   - grabpay_payments
-                  - gross_settlement
                   - id_bank_transfer_payments
                   - id_bank_transfer_payments_bca
                   - id_credit_transfer_payments
@@ -21105,6 +21105,7 @@ paths:
                       - subscription_pause
                       - subscription_update
                       - subscription_update_confirm
+                      x-stripeBypassValidation: true
                   description: "Information about a specific flow for the customer\
                     \ to go through. See the [docs](https://docs.stripe.com/customer-management/portal-deep-links)\
                     \ to learn more about using customer portal deep links and flows."
@@ -54887,6 +54888,7 @@ paths:
                                   - line_items
                                   - parties
                                   - payment_remittance_instructions
+                                  - qr_code
                                   - status_and_memo
                                   - tax_footnotes
                                   - title_and_logo
@@ -54894,6 +54896,7 @@ paths:
                               - custom_plain_text
                               - custom_plain_text_cel
                               - key
+                              - qr_code
                               - type
                           - type: string
                             enum:
@@ -55315,6 +55318,7 @@ paths:
                                   - line_items
                                   - parties
                                   - payment_remittance_instructions
+                                  - qr_code
                                   - status_and_memo
                                   - tax_footnotes
                                   - title_and_logo
@@ -55322,6 +55326,7 @@ paths:
                               - custom_plain_text
                               - custom_plain_text_cel
                               - key
+                              - qr_code
                               - type
                           - type: string
                             enum:
@@ -166638,6 +166643,7 @@ paths:
                   - compartment_ids
                   - compliance_charge_pause_at_ms
                   - compliance_payout_pause_at_ms
+                  - configuration_id
                   - configurations
                   - connect_account_country
                   - connect_charge_type
@@ -167051,6 +167057,7 @@ paths:
                   - scheduled_payment
                   - search_after
                   - search_params
+                  - search_statuses
                   - secondary_cursor
                   - seconds_since_card_first_seen
                   - segment_id
@@ -177875,8 +177882,11 @@ paths:
                     {% /if %}
                   x-stripeMostCommon:
                   - external_id
+                  - line_items
+                  - name
                   - network_business_profile
                   - network_id
+                  - url
                 setup_future_usage:
                   type: string
                   description: Indicates that you intend to save the PaymentMethod
@@ -221507,7 +221517,9 @@ paths:
                           properties:
                             bank:
                               type: string
-                              description: Requested bank partner
+                              description: Specify `financial_addresses.aba.bank`
+                                only when creating the FinancialAccount to request
+                                a bank partner for its ABA FinancialAddress.
                               enum:
                               - evolve
                               - fifth_third
@@ -221873,7 +221885,9 @@ paths:
                           properties:
                             bank:
                               type: string
-                              description: Requested bank partner
+                              description: Specify `financial_addresses.aba.bank`
+                                only when creating the FinancialAccount to request
+                                a bank partner for its ABA FinancialAddress.
                               enum:
                               - evolve
                               - fifth_third
@@ -222324,7 +222338,9 @@ paths:
                       properties:
                         bank:
                           type: string
-                          description: Requested bank partner
+                          description: Specify `financial_addresses.aba.bank` only
+                            when creating the FinancialAccount to request a bank partner
+                            for its ABA FinancialAddress.
                           enum:
                           - evolve
                           - fifth_third
@@ -304243,8 +304259,8 @@ paths:
         type: blocked_by_stripe
   /v2/money_management/outbound_setup_intents/create_from_token:
     post:
-      summary: Create outbound setup intent from token an Outbound Setup Intent
-      description: Create an OutboundSetupIntent object from a bank account token.
+      summary: Create an Outbound Setup Intent from a token
+      description: Create an Outbound Setup Intent object from a token.
       operationId: PostV2MoneyManagementOutboundSetupIntentsCreateFromToken
       requestBody:
         content:
@@ -313794,13 +313810,22 @@ paths:
                   value:
                     data:
                     - amount_total:
-                        value: 2000
+                        value: 5000
                         currency: usd
+                      automatic_tax:
+                        enabled: false
                       created: 2025-01-01T00:00:00.000Z
+                      currency: usd
                       customer: cus_SJjFsJvGPQKfH1
                       failure_reason: null
                       id: osp_test_6pO5OrRN03IzV8rd3BaY
-                      last_authorization_attempt_error: null
+                      items:
+                      - type: one_time_price
+                        one_time_price:
+                          items:
+                          - key: osp_item_0_0
+                            price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                            quantity: 2
                       latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
                       livemode: false
                       metadata: {}
@@ -313814,6 +313839,11 @@ paths:
                       statement_descriptor_suffix: null
                       status: succeeded
                       test_clock: null
+                      total_details:
+                        amount_subtotal:
+                          value: 5000
+                          currency: usd
+                        amount_tax: null
                     next_page_url: null
                     previous_page_url: null
         default:
@@ -313826,19 +313856,27 @@ paths:
       x-stableId: v2_method_off_session_payment_list
       x-stripeDocsSamples:
       - request:
-          gated: true
           pathParams: {}
           requestBody: {}
         response:
           data:
           - amount_total:
-              value: 2000
+              value: 5000
               currency: usd
+            automatic_tax:
+              enabled: false
             created: 2025-01-01T00:00:00.000Z
+            currency: usd
             customer: cus_SJjFsJvGPQKfH1
             failure_reason: null
             id: osp_test_6pO5OrRN03IzV8rd3BaY
-            last_authorization_attempt_error: null
+            items:
+            - type: one_time_price
+              one_time_price:
+                items:
+                - key: osp_item_0_0
+                  price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                  quantity: 2
             latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
             livemode: false
             metadata: {}
@@ -313852,6 +313890,11 @@ paths:
             statement_descriptor_suffix: null
             status: succeeded
             test_clock: null
+            total_details:
+              amount_subtotal:
+                value: 5000
+                currency: usd
+              amount_tax: null
           next_page_url: null
           previous_page_url: null
       x-stripeErrors: []
@@ -314429,7 +314472,11 @@ paths:
                   properties:
                     enabled:
                       type: boolean
-                      description: Whether Stripe should retry failed payment attempts.
+                      description: "Whether Stripe retries this payment if an attempt\
+                        \ fails. If `true`, Stripe follows the retry settings [configured\
+                        \ in your Dashboard](https://dashboard.stripe.com/settings/payment-retries).\
+                        \ If `false`, Stripe makes a single attempt and the payment\
+                        \ fails if that attempt is unsuccessful."
                     retry_policy:
                       type: string
                       description: The pre-configured retry policy to use for the
@@ -314484,21 +314531,22 @@ paths:
             examples:
               example:
                 value:
-                  gated: true
                   pathParams: {}
                   requestBody:
-                    raw_amount:
-                      amount:
-                        value: 2000
-                        currency: usd
-                    retries:
-                      enabled: true
+                    currency: usd
                     customer: cus_SJjFsJvGPQKfH1
+                    items:
+                    - type: one_time_price
+                      one_time_price:
+                        items:
+                        - price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                          quantity: 2
                     payment_method: pm_1RP6TAG7mvlzf7RNfspLoGQ9
                     payment_method_options:
                       card:
                         stored_credential_usage: recurring
-                    metadata: {}
+                    retries:
+                      enabled: true
       responses:
         "200":
           description: Successful response
@@ -314510,13 +314558,22 @@ paths:
                 example:
                   value:
                     amount_total:
-                      value: 2000
+                      value: 5000
                       currency: usd
+                    automatic_tax:
+                      enabled: false
                     created: 2025-01-01T00:00:00.000Z
+                    currency: usd
                     customer: cus_SJjFsJvGPQKfH1
                     failure_reason: null
                     id: osp_test_6pO5OrRN03IzV8rd3BaY
-                    last_authorization_attempt_error: null
+                    items:
+                    - type: one_time_price
+                      one_time_price:
+                        items:
+                        - key: osp_item_0_0
+                          price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                          quantity: 2
                     latest_payment_attempt_record: null
                     livemode: false
                     metadata: {}
@@ -314528,8 +314585,13 @@ paths:
                       enabled: true
                     statement_descriptor: null
                     statement_descriptor_suffix: null
-                    status: pending
+                    status: pending_initial_attempt
                     test_clock: null
+                    total_details:
+                      amount_subtotal:
+                        value: 5000
+                        currency: usd
+                      amount_tax: null
         default:
           description: Error response
           content:
@@ -314591,30 +314653,40 @@ paths:
       x-stableId: v2_method_off_session_payment_create
       x-stripeDocsSamples:
       - request:
-          gated: true
           pathParams: {}
           requestBody:
-            raw_amount:
-              amount:
-                value: 2000
-                currency: usd
-            retries:
-              enabled: true
+            currency: usd
             customer: cus_SJjFsJvGPQKfH1
+            items:
+            - type: one_time_price
+              one_time_price:
+                items:
+                - price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                  quantity: 2
             payment_method: pm_1RP6TAG7mvlzf7RNfspLoGQ9
             payment_method_options:
               card:
                 stored_credential_usage: recurring
-            metadata: {}
+            retries:
+              enabled: true
         response:
           amount_total:
-            value: 2000
+            value: 5000
             currency: usd
+          automatic_tax:
+            enabled: false
           created: 2025-01-01T00:00:00.000Z
+          currency: usd
           customer: cus_SJjFsJvGPQKfH1
           failure_reason: null
           id: osp_test_6pO5OrRN03IzV8rd3BaY
-          last_authorization_attempt_error: null
+          items:
+          - type: one_time_price
+            one_time_price:
+              items:
+              - key: osp_item_0_0
+                price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                quantity: 2
           latest_payment_attempt_record: null
           livemode: false
           metadata: {}
@@ -314626,8 +314698,13 @@ paths:
             enabled: true
           statement_descriptor: null
           statement_descriptor_suffix: null
-          status: pending
+          status: pending_initial_attempt
           test_clock: null
+          total_details:
+            amount_subtotal:
+              value: 5000
+              currency: usd
+            amount_tax: null
       x-stripeErrors:
       - code: invalid_date_string
         description: The target_date string is not a valid date format.
@@ -314840,13 +314917,22 @@ paths:
                 example:
                   value:
                     amount_total:
-                      value: 2000
+                      value: 5000
                       currency: usd
+                    automatic_tax:
+                      enabled: false
                     created: 2025-01-01T00:00:00.000Z
+                    currency: usd
                     customer: cus_SJjFsJvGPQKfH1
                     failure_reason: null
                     id: osp_test_6pO5OrRN03IzV8rd3BaY
-                    last_authorization_attempt_error: null
+                    items:
+                    - type: one_time_price
+                      one_time_price:
+                        items:
+                        - key: osp_item_0_0
+                          price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                          quantity: 2
                     latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
                     livemode: false
                     metadata: {}
@@ -314860,6 +314946,11 @@ paths:
                     statement_descriptor_suffix: null
                     status: succeeded
                     test_clock: null
+                    total_details:
+                      amount_subtotal:
+                        value: 5000
+                        currency: usd
+                      amount_tax: null
         default:
           description: Error response
           content:
@@ -314870,19 +314961,27 @@ paths:
       x-stableId: v2_method_off_session_payment_retrieve
       x-stripeDocsSamples:
       - request:
-          gated: true
           pathParams:
             id: osp_test_6pO5OrRN03IzV8rd3BaY
           requestBody: {}
         response:
           amount_total:
-            value: 2000
+            value: 5000
             currency: usd
+          automatic_tax:
+            enabled: false
           created: 2025-01-01T00:00:00.000Z
+          currency: usd
           customer: cus_SJjFsJvGPQKfH1
           failure_reason: null
           id: osp_test_6pO5OrRN03IzV8rd3BaY
-          last_authorization_attempt_error: null
+          items:
+          - type: one_time_price
+            one_time_price:
+              items:
+              - key: osp_item_0_0
+                price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                quantity: 2
           latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
           livemode: false
           metadata: {}
@@ -314896,6 +314995,11 @@ paths:
           statement_descriptor_suffix: null
           status: succeeded
           test_clock: null
+          total_details:
+            amount_subtotal:
+              value: 5000
+              currency: usd
+            amount_tax: null
       x-stripeErrors: []
       x-stripeNotPublic: true
     post:
@@ -314933,13 +315037,12 @@ paths:
             examples:
               example:
                 value:
-                  gated: true
                   pathParams:
                     id: osp_test_6pO5OrRN03IzV8rd3BaY
                   requestBody:
                     metadata:
                       order_id: order_123
-                    description: Monthly service payment
+                    description: Premium plan payment for order_123
       responses:
         "200":
           description: Successful response
@@ -314951,13 +315054,23 @@ paths:
                 example:
                   value:
                     amount_total:
-                      value: 2000
+                      value: 5000
                       currency: usd
+                    automatic_tax:
+                      enabled: false
                     created: 2025-01-01T00:00:00.000Z
+                    currency: usd
                     customer: cus_SJjFsJvGPQKfH1
+                    description: Premium plan payment for order_123
                     failure_reason: null
                     id: osp_test_6pO5OrRN03IzV8rd3BaY
-                    last_authorization_attempt_error: null
+                    items:
+                    - type: one_time_price
+                      one_time_price:
+                        items:
+                        - key: osp_item_0_0
+                          price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                          quantity: 2
                     latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
                     livemode: false
                     metadata:
@@ -314972,7 +315085,11 @@ paths:
                     statement_descriptor_suffix: null
                     status: succeeded
                     test_clock: null
-                    description: Monthly service payment
+                    total_details:
+                      amount_subtotal:
+                        value: 5000
+                        currency: usd
+                      amount_tax: null
         default:
           description: Error response
           content:
@@ -314983,22 +315100,31 @@ paths:
       x-stableId: v2_method_off_session_payment_update
       x-stripeDocsSamples:
       - request:
-          gated: true
           pathParams:
             id: osp_test_6pO5OrRN03IzV8rd3BaY
           requestBody:
             metadata:
               order_id: order_123
-            description: Monthly service payment
+            description: Premium plan payment for order_123
         response:
           amount_total:
-            value: 2000
+            value: 5000
             currency: usd
+          automatic_tax:
+            enabled: false
           created: 2025-01-01T00:00:00.000Z
+          currency: usd
           customer: cus_SJjFsJvGPQKfH1
+          description: Premium plan payment for order_123
           failure_reason: null
           id: osp_test_6pO5OrRN03IzV8rd3BaY
-          last_authorization_attempt_error: null
+          items:
+          - type: one_time_price
+            one_time_price:
+              items:
+              - key: osp_item_0_0
+                price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                quantity: 2
           latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
           livemode: false
           metadata:
@@ -315013,7 +315139,11 @@ paths:
           statement_descriptor_suffix: null
           status: succeeded
           test_clock: null
-          description: Monthly service payment
+          total_details:
+            amount_subtotal:
+              value: 5000
+              currency: usd
+            amount_tax: null
       x-stripeErrors: []
       x-stripeNotPublic: true
   /v2/payments/off_session_payments/{id}/cancel:
@@ -315042,13 +315172,22 @@ paths:
                 example:
                   value:
                     amount_total:
-                      value: 2000
+                      value: 5000
                       currency: usd
+                    automatic_tax:
+                      enabled: false
                     created: 2025-01-01T00:00:00.000Z
+                    currency: usd
                     customer: cus_SJjFsJvGPQKfH1
                     failure_reason: null
                     id: osp_test_6pO5OrRN03IzV8rd3BaY
-                    last_authorization_attempt_error: null
+                    items:
+                    - type: one_time_price
+                      one_time_price:
+                        items:
+                        - key: osp_item_0_0
+                          price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                          quantity: 2
                     latest_payment_attempt_record: null
                     livemode: false
                     metadata: {}
@@ -315062,6 +315201,11 @@ paths:
                     statement_descriptor_suffix: null
                     status: canceled
                     test_clock: null
+                    total_details:
+                      amount_subtotal:
+                        value: 5000
+                        currency: usd
+                      amount_tax: null
         default:
           description: Error response
           content:
@@ -315073,19 +315217,27 @@ paths:
       x-stableId: v2_method_off_session_payment_cancel
       x-stripeDocsSamples:
       - request:
-          gated: true
           pathParams:
             id: osp_test_6pO5OrRN03IzV8rd3BaY
           requestBody: {}
         response:
           amount_total:
-            value: 2000
+            value: 5000
             currency: usd
+          automatic_tax:
+            enabled: false
           created: 2025-01-01T00:00:00.000Z
+          currency: usd
           customer: cus_SJjFsJvGPQKfH1
           failure_reason: null
           id: osp_test_6pO5OrRN03IzV8rd3BaY
-          last_authorization_attempt_error: null
+          items:
+          - type: one_time_price
+            one_time_price:
+              items:
+              - key: osp_item_0_0
+                price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                quantity: 2
           latest_payment_attempt_record: null
           livemode: false
           metadata: {}
@@ -315099,6 +315251,11 @@ paths:
           statement_descriptor_suffix: null
           status: canceled
           test_clock: null
+          total_details:
+            amount_subtotal:
+              value: 5000
+              currency: usd
+            amount_tax: null
       x-stripeErrors:
       - code: off_session_payment_incorrect_status_for_cancellation
         description: "You can only cancel an OffSessionPayment in `pending_initial_attempt`,\
@@ -315130,19 +315287,28 @@ paths:
                 example:
                   value:
                     amount_total:
-                      value: 2000
+                      value: 5000
                       currency: usd
+                    automatic_tax:
+                      enabled: false
                     created: 2025-01-01T00:00:00.000Z
+                    currency: usd
                     customer: cus_SJjFsJvGPQKfH1
                     failure_reason: null
                     id: osp_test_6pO5OrRN03IzV8rd3BaY
-                    last_authorization_attempt_error: null
+                    items:
+                    - type: one_time_price
+                      one_time_price:
+                        items:
+                        - key: osp_item_0_0
+                          price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                          quantity: 2
                     latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
                     livemode: false
                     metadata: {}
                     object: v2.payments.off_session_payment
                     payment_method: pm_1RP6TAG7mvlzf7RNfspLoGQ9
-                    payment_record: null
+                    payment_record: pr_test_65ScpUdmQCOf291sX8n41LUaWUrHDArBhg
                     retries:
                       attempts: 1
                       enabled: true
@@ -315150,6 +315316,11 @@ paths:
                     statement_descriptor_suffix: null
                     status: paused
                     test_clock: null
+                    total_details:
+                      amount_subtotal:
+                        value: 5000
+                        currency: usd
+                      amount_tax: null
         default:
           description: Error response
           content:
@@ -315161,25 +315332,33 @@ paths:
       x-stableId: v2_method_off_session_payment_pause
       x-stripeDocsSamples:
       - request:
-          gated: true
           pathParams:
             id: osp_test_6pO5OrRN03IzV8rd3BaY
           requestBody: {}
         response:
           amount_total:
-            value: 2000
+            value: 5000
             currency: usd
+          automatic_tax:
+            enabled: false
           created: 2025-01-01T00:00:00.000Z
+          currency: usd
           customer: cus_SJjFsJvGPQKfH1
           failure_reason: null
           id: osp_test_6pO5OrRN03IzV8rd3BaY
-          last_authorization_attempt_error: null
+          items:
+          - type: one_time_price
+            one_time_price:
+              items:
+              - key: osp_item_0_0
+                price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                quantity: 2
           latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
           livemode: false
           metadata: {}
           object: v2.payments.off_session_payment
           payment_method: pm_1RP6TAG7mvlzf7RNfspLoGQ9
-          payment_record: null
+          payment_record: pr_test_65ScpUdmQCOf291sX8n41LUaWUrHDArBhg
           retries:
             attempts: 1
             enabled: true
@@ -315187,6 +315366,11 @@ paths:
           statement_descriptor_suffix: null
           status: paused
           test_clock: null
+          total_details:
+            amount_subtotal:
+              value: 5000
+              currency: usd
+            amount_tax: null
       x-stripeErrors:
       - code: off_session_payment_incorrect_status_for_pause
         description: The off-session payment is in an incorrect status for pause.
@@ -315217,19 +315401,28 @@ paths:
                 example:
                   value:
                     amount_total:
-                      value: 2000
+                      value: 5000
                       currency: usd
+                    automatic_tax:
+                      enabled: false
                     created: 2025-01-01T00:00:00.000Z
+                    currency: usd
                     customer: cus_SJjFsJvGPQKfH1
                     failure_reason: null
                     id: osp_test_6pO5OrRN03IzV8rd3BaY
-                    last_authorization_attempt_error: null
+                    items:
+                    - type: one_time_price
+                      one_time_price:
+                        items:
+                        - key: osp_item_0_0
+                          price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                          quantity: 2
                     latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
                     livemode: false
                     metadata: {}
                     object: v2.payments.off_session_payment
                     payment_method: pm_1RP6TAG7mvlzf7RNfspLoGQ9
-                    payment_record: null
+                    payment_record: pr_test_65ScpUdmQCOf291sX8n41LUaWUrHDArBhg
                     retries:
                       attempts: 1
                       enabled: true
@@ -315237,6 +315430,11 @@ paths:
                     statement_descriptor_suffix: null
                     status: pending_retry
                     test_clock: null
+                    total_details:
+                      amount_subtotal:
+                        value: 5000
+                        currency: usd
+                      amount_tax: null
         default:
           description: Error response
           content:
@@ -315248,25 +315446,33 @@ paths:
       x-stableId: v2_method_off_session_payment_resume
       x-stripeDocsSamples:
       - request:
-          gated: true
           pathParams:
             id: osp_test_6pO5OrRN03IzV8rd3BaY
           requestBody: {}
         response:
           amount_total:
-            value: 2000
+            value: 5000
             currency: usd
+          automatic_tax:
+            enabled: false
           created: 2025-01-01T00:00:00.000Z
+          currency: usd
           customer: cus_SJjFsJvGPQKfH1
           failure_reason: null
           id: osp_test_6pO5OrRN03IzV8rd3BaY
-          last_authorization_attempt_error: null
+          items:
+          - type: one_time_price
+            one_time_price:
+              items:
+              - key: osp_item_0_0
+                price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                quantity: 2
           latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
           livemode: false
           metadata: {}
           object: v2.payments.off_session_payment
           payment_method: pm_1RP6TAG7mvlzf7RNfspLoGQ9
-          payment_record: null
+          payment_record: pr_test_65ScpUdmQCOf291sX8n41LUaWUrHDArBhg
           retries:
             attempts: 1
             enabled: true
@@ -315274,6 +315480,11 @@ paths:
           statement_descriptor_suffix: null
           status: pending_retry
           test_clock: null
+          total_details:
+            amount_subtotal:
+              value: 5000
+              currency: usd
+            amount_tax: null
       x-stripeErrors:
       - code: off_session_payment_incorrect_status_for_resume
         description: The off-session payment is in an incorrect status for resume.
@@ -363566,6 +363777,7 @@ components:
           - line_items
           - parties
           - payment_remittance_instructions
+          - qr_code
           - status_and_memo
           - tax_footnotes
           - title_and_logo
@@ -363580,6 +363792,7 @@ components:
             - value: line_items
             - value: parties
             - value: payment_remittance_instructions
+            - value: qr_code
             - value: status_and_memo
             - value: tax_footnotes
             - value: title_and_logo
@@ -371030,8 +371243,8 @@ components:
             values:
             - description: The shipment arrived at a carrier facility.
               value: arrived_at_facility
-            - description: The carrier's rules infer that the shipment was delivered.
-                This does not confirm that the recipient received it.
+            - description: The carrier inferred that the shipment was delivered. This
+                does not confirm that the recipient received it.
               value: delivery_inferred
             - description: The shipment departed a carrier facility.
               value: departed_facility
@@ -371039,7 +371252,7 @@ components:
               value: out_for_delivery
             - description: The carrier sorted or otherwise processed the shipment.
               value: processing
-            - description: The carrier attributed possession of the shipment to itself.
+            - description: The carrier received the shipment.
               value: received
             - description: The carrier is sending the shipment to a different delivery
                 address.
@@ -392496,6 +392709,7 @@ components:
       - fingerprint
       - institution_number
       - last4
+      - payment_reference
       - transit_number
       type: object
       properties:
@@ -392529,6 +392743,12 @@ components:
           maxLength: 5000
           type: string
           description: ID of the mandate used to make this payment.
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
         transit_number:
           maxLength: 5000
           type: string
@@ -392543,6 +392763,7 @@ components:
       - institution_number
       - last4
       - mandate
+      - payment_reference
       - transit_number
     payment_method_details_aeon_pay:
       title: payment_method_details_aeon_pay
@@ -392671,6 +392892,7 @@ components:
       - bsb_number
       - fingerprint
       - last4
+      - payment_reference
       type: object
       properties:
         bsb_number:
@@ -392698,6 +392920,12 @@ components:
           maxLength: 5000
           type: string
           description: ID of the mandate used to make this payment.
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
       description: ""
       x-expandableFields: []
       x-stripeMostCommon:
@@ -392706,6 +392934,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
     payment_method_details_au_pay:
       title: payment_method_details_au_pay
       type: object
@@ -392718,6 +392947,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
       - sort_code
       type: object
       properties:
@@ -392742,6 +392972,12 @@ components:
           type: string
           description: ID of the mandate used to make this payment.
           nullable: true
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
         sort_code:
           maxLength: 5000
           type: string
@@ -392754,6 +392990,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
       - sort_code
     payment_method_details_bancontact:
       title: payment_method_details_bancontact
@@ -395223,6 +395460,7 @@ components:
       - bank_name
       - branch_code
       - last4
+      - payment_reference
       - suffix
       type: object
       properties:
@@ -395254,6 +395492,12 @@ components:
           maxLength: 5000
           type: string
           description: Last four digits of the bank account number.
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
         suffix:
           maxLength: 5000
           type: string
@@ -395268,6 +395512,7 @@ components:
       - branch_code
       - expected_debit_date
       - last4
+      - payment_reference
       - suffix
     payment_method_details_oxxo:
       title: payment_method_details_oxxo
@@ -395448,6 +395693,7 @@ components:
       - fingerprint
       - institution_number
       - last4
+      - payment_reference
       - transit_number
       type: object
       properties:
@@ -395481,6 +395727,12 @@ components:
           maxLength: 5000
           type: string
           description: ID of the mandate used to make this payment.
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
         transit_number:
           maxLength: 5000
           type: string
@@ -395495,6 +395747,7 @@ components:
       - institution_number
       - last4
       - mandate
+      - payment_reference
       - transit_number
     payment_method_details_payment_record_aeon_pay:
       title: payment_method_details_payment_record_aeon_pay
@@ -395623,6 +395876,7 @@ components:
       - bsb_number
       - fingerprint
       - last4
+      - payment_reference
       type: object
       properties:
         bsb_number:
@@ -395650,6 +395904,12 @@ components:
           maxLength: 5000
           type: string
           description: ID of the mandate used to make this payment.
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
       description: ""
       x-expandableFields: []
       x-stripeMostCommon:
@@ -395658,6 +395918,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
     payment_method_details_payment_record_au_pay:
       title: payment_method_details_payment_record_au_pay
       type: object
@@ -395670,6 +395931,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
       - sort_code
       type: object
       properties:
@@ -395694,6 +395956,12 @@ components:
           type: string
           description: ID of the mandate used to make this payment.
           nullable: true
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
         sort_code:
           maxLength: 5000
           type: string
@@ -395706,6 +395974,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
       - sort_code
     payment_method_details_payment_record_bancontact:
       title: payment_method_details_payment_record_bancontact
@@ -396513,6 +396782,7 @@ components:
       - bank_name
       - branch_code
       - last4
+      - payment_reference
       - suffix
       type: object
       properties:
@@ -396544,6 +396814,12 @@ components:
           maxLength: 5000
           type: string
           description: Last four digits of the bank account number.
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
         suffix:
           maxLength: 5000
           type: string
@@ -396558,6 +396834,7 @@ components:
       - branch_code
       - expected_debit_date
       - last4
+      - payment_reference
       - suffix
     payment_method_details_payment_record_oxxo:
       title: payment_method_details_payment_record_oxxo
@@ -396900,6 +397177,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
       type: object
       properties:
         bank_code:
@@ -396941,6 +397219,12 @@ components:
             \ [payment_method_details.sepa_debit.mandate](https://docs.stripe.com/api/charges/object#charge_object-payment_method_details-sepa_debit-mandate)\
             \ property on the Charge. Use this mandate ID to [retrieve the Mandate](https://docs.stripe.com/api/mandates/retrieve)."
           nullable: true
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
       description: ""
       x-expandableFields: []
       x-stripeMostCommon:
@@ -396951,6 +397235,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
     payment_method_details_payment_record_sequra:
       title: payment_method_details_payment_record_sequra
       required:
@@ -397728,6 +398013,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
       type: object
       properties:
         bank_code:
@@ -397769,6 +398055,12 @@ components:
             \ [payment_method_details.sepa_debit.mandate](https://docs.stripe.com/api/charges/object#charge_object-payment_method_details-sepa_debit-mandate)\
             \ property on the Charge. Use this mandate ID to [retrieve the Mandate](https://docs.stripe.com/api/mandates/retrieve)."
           nullable: true
+        payment_reference:
+          maxLength: 5000
+          type: string
+          description: The payment reference for this transaction. Your customer's
+            bank can use it to locate the payment.
+          nullable: true
       description: ""
       x-expandableFields: []
       x-stripeMostCommon:
@@ -397779,6 +398071,7 @@ components:
       - fingerprint
       - last4
       - mandate
+      - payment_reference
     payment_method_details_sequra:
       title: payment_method_details_sequra
       required:
@@ -398070,6 +398363,7 @@ components:
       - fingerprint
       - last4
       - payment_reference
+      - return_reference
       - routing_number
       type: object
       properties:
@@ -398123,6 +398417,12 @@ components:
           type: string
           description: Reference number to locate ACH payments with customer's bank.
           nullable: true
+        return_reference:
+          maxLength: 5000
+          type: string
+          description: Reference number of the ACH return entry sent by the customer's
+            bank when this payment was returned.
+          nullable: true
         routing_number:
           maxLength: 5000
           type: string
@@ -398140,6 +398440,7 @@ components:
       - last4
       - mandate
       - payment_reference
+      - return_reference
       - routing_number
     payment_method_details_vipps:
       title: payment_method_details_vipps
@@ -407074,7 +407375,7 @@ components:
           - $ref: '#/components/schemas/payouts_trace_id'
         type:
           type: string
-          description: Can be `bank_account` or `card`.
+          description: "Can be `bank_account`, `card`, or `payout_method`."
           enum:
           - bank_account
           - card
@@ -408559,6 +408860,7 @@ components:
           - subscription_pause
           - subscription_update
           - subscription_update_confirm
+          x-stripeBypassValidation: true
       description: ""
       x-expandableFields:
       - after_completion
@@ -442469,7 +442771,7 @@ components:
       properties:
         bank:
           type: string
-          description: Requested bank partner for this Financial Account
+          description: Bank partner requested for this FinancialAccount's ABA FinancialAddress.
           enum:
           - evolve
           - fifth_third
@@ -717533,8 +717835,10 @@ components:
             values:
             - description: The customer associated with this payment no longer exists.
               value: customer_invalid
-            - description: The payment failed because it exceeded its retry window
-                while paused.
+            - description: "The payment failed because its retries ended while paused.\
+                \ This happens when the retry period ends or scheduled retries are\
+                \ exhausted (based on [Dashboard settings](https://dashboard.stripe.com/settings/payment-retries))\
+                \ before the payment is resumed."
               value: exceeded_retry_window
             - description: "The payment failed because there is no valid payment method.\
                 \ This may occur when the payment method is detached from the customer,\
@@ -717752,7 +718056,9 @@ components:
               description: Number of authorization attempts so far.
             enabled:
               type: boolean
-              description: Whether retries are enabled for this OffSessionPayment.
+              description: "Whether Stripe retries this payment if an attempt fails,\
+                \ following the retry settings in your Dashboard. If `false`, the\
+                \ payment fails after a single unsuccessful attempt."
             retry_policy:
               type: string
               description: The pre-configured retry policy to use for the payment.
@@ -717890,13 +718196,22 @@ components:
         Related guide: [Off-Session Payments API](https://docs.stripe.com/payments/off-session-payments).
       example:
         amount_total:
-          value: 2000
+          value: 5000
           currency: usd
+        automatic_tax:
+          enabled: false
         created: 2025-01-01T00:00:00.000Z
+        currency: usd
         customer: cus_SJjFsJvGPQKfH1
         failure_reason: null
         id: osp_test_6pO5OrRN03IzV8rd3BaY
-        last_authorization_attempt_error: null
+        items:
+        - type: one_time_price
+          one_time_price:
+            items:
+            - key: osp_item_0_0
+              price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+              quantity: 2
         latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
         livemode: false
         metadata: {}
@@ -717910,18 +718225,32 @@ components:
         statement_descriptor_suffix: null
         status: succeeded
         test_clock: null
+        total_details:
+          amount_subtotal:
+            value: 5000
+            currency: usd
+          amount_tax: null
       x-resourceId: v2.payments.off_session_payment
       x-stableId: v2_resource_off_session_payment
       x-stripeDocsSamples:
       - response:
           amount_total:
-            value: 2000
+            value: 5000
             currency: usd
+          automatic_tax:
+            enabled: false
           created: 2025-01-01T00:00:00.000Z
+          currency: usd
           customer: cus_SJjFsJvGPQKfH1
           failure_reason: null
           id: osp_test_6pO5OrRN03IzV8rd3BaY
-          last_authorization_attempt_error: null
+          items:
+          - type: one_time_price
+            one_time_price:
+              items:
+              - key: osp_item_0_0
+                price: price_1MotwRLkdIwHu7ixYcPLm5uZ
+                quantity: 2
           latest_payment_attempt_record: par_test_65ScpVhNz9xBDZWOi8n41LUaWUrHDArR0K
           livemode: false
           metadata: {}
@@ -717935,6 +718264,11 @@ components:
           statement_descriptor_suffix: null
           status: succeeded
           test_clock: null
+          total_details:
+            amount_subtotal:
+              value: 5000
+              currency: usd
+            amount_tax: null
       x-stripeOperations:
       - method_name: list
         method_on: service
