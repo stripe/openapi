@@ -32896,6 +32896,9 @@ components:
             - price.created
             - price.deleted
             - price.updated
+            - pricing_group.created
+            - pricing_group.deleted
+            - pricing_group.updated
             - privacy.redaction_job.canceled
             - privacy.redaction_job.created
             - privacy.redaction_job.ready
@@ -38004,12 +38007,15 @@ components:
         brand:
           description: The brand of the gift card.
           enum:
+            - fiserv_valuelink
             - svs
           type: string
           x-stripeBypassValidation: true
           x-stripeEnum:
             kind: open
             values:
+              - description: Fiserv ValueLink gift card.
+                value: fiserv_valuelink
               - description: SVS gift card.
                 value: svs
         exp_month:
@@ -43602,6 +43608,8 @@ components:
     invoice_rendering_template_block:
       description: ''
       properties:
+        custom_html_cel:
+          $ref: '#/components/schemas/invoice_rendering_template_custom_html_cel'
         custom_plain_text:
           $ref: '#/components/schemas/invoice_rendering_template_custom_plain_text'
         custom_plain_text_cel:
@@ -43614,6 +43622,7 @@ components:
         type:
           description: The type of content block
           enum:
+            - custom_html_cel
             - custom_plain_text
             - custom_plain_text_cel
             - footer_content
@@ -43630,6 +43639,7 @@ components:
           x-stripeEnum:
             kind: open
             values:
+              - value: custom_html_cel
               - value: custom_plain_text
               - value: custom_plain_text_cel
               - value: footer_content
@@ -43647,12 +43657,49 @@ components:
       title: InvoiceRenderingTemplateBlock
       type: object
       x-expandableFields:
+        - custom_html_cel
         - custom_plain_text
         - custom_plain_text_cel
       x-stripeMostCommon:
+        - custom_html_cel
         - custom_plain_text
         - custom_plain_text_cel
         - key
+        - type
+    invoice_rendering_template_custom_html_cel:
+      description: ''
+      properties:
+        code_snippet:
+          description: >-
+            The inline CEL expression for this block. Present only when `type`
+            is `code_snippet`.
+          maxLength: 5000
+          type: string
+        file:
+          description: >-
+            ID of the File that contains the CEL expression for this block.
+            Present only when `type` is `file`.
+          maxLength: 5000
+          type: string
+        type:
+          description: Where the CEL expression for this block comes from.
+          enum:
+            - code_snippet
+            - file
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - value: code_snippet
+              - value: file
+      required:
+        - type
+      title: InvoiceRenderingTemplateCustomHtmlCel
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - code_snippet
+        - file
         - type
     invoice_rendering_template_custom_line_item_column:
       description: ''
@@ -47828,6 +47875,11 @@ components:
           x-expansionResources:
             oneOf:
               - $ref: '#/components/schemas/issuing.dispute'
+        flexible_credential:
+          anyOf:
+            - $ref: '#/components/schemas/issuing_transaction_flexible_credential'
+          description: Details about the credential used on this transaction, if flexed.
+          nullable: true
         id:
           description: Unique identifier for the object.
           maxLength: 5000
@@ -47982,6 +48034,7 @@ components:
         - cardholder
         - crypto_transactions
         - dispute
+        - flexible_credential
         - merchant_data
         - network_data
         - purchase_details
@@ -56935,6 +56988,30 @@ components:
       x-stripeMostCommon:
         - local_amount_decimal
         - national_amount_decimal
+    issuing_transaction_flexible_credential:
+      description: ''
+      properties:
+        funding:
+          description: The funding source of the secondary credential.
+          enum:
+            - credit
+            - debit
+            - prepaid
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: Credit
+                value: credit
+              - description: Debit
+                value: debit
+              - description: Prepaid
+                value: prepaid
+      title: IssuingTransactionFlexibleCredential
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - funding
     issuing_transaction_flight_data:
       description: ''
       properties:
@@ -81264,12 +81341,15 @@ components:
         brand:
           description: The brand of the gift card.
           enum:
+            - fiserv_valuelink
             - svs
           type: string
           x-stripeBypassValidation: true
           x-stripeEnum:
             kind: open
             values:
+              - description: Fiserv ValueLink gift card.
+                value: fiserv_valuelink
               - description: SVS gift card.
                 value: svs
         exp_month:
@@ -93979,6 +94059,125 @@ components:
         - allocation_percent
         - name
         - price
+    pricing_group:
+      description: A platform-owned group of accounts that inherit a pricing configuration.
+      properties:
+        display_name:
+          description: Name of the group. Default groups are named Default.
+          maxLength: 5000
+          type: string
+        id:
+          description: Unique identifier for the object.
+          maxLength: 5000
+          type: string
+        livemode:
+          description: >-
+            If the object exists in live mode, the value is `true`. Otherwise,
+            the value is `false`, including for objects in a sandbox.
+          type: boolean
+        object:
+          description: >-
+            String representing the object's type. Objects of the same type
+            share the same value.
+          enum:
+            - pricing_group
+          type: string
+        pricing_type:
+          description: Product pricing governed by this group.
+          enum:
+            - instant_payouts
+            - payments
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: Instant payouts.
+                value: instant_payouts
+              - description: Payments.
+                value: payments
+        profile_config:
+          description: >-
+            ID of the pricing configuration assigned to this group. Null if no
+            configuration is assigned or its ID is unavailable.
+          maxLength: 5000
+          nullable: true
+          type: string
+        type:
+          description: Kind of pricing group.
+          enum:
+            - default
+            - named
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: The default pricing group.
+                value: default
+              - description: A named pricing group.
+                value: named
+      required:
+        - display_name
+        - id
+        - livemode
+        - object
+        - pricing_type
+        - profile_config
+        - type
+      title: Pricing group
+      type: object
+      x-expandableFields: []
+      x-stripeMostCommon:
+        - display_name
+        - id
+        - livemode
+        - object
+        - pricing_type
+        - profile_config
+        - type
+      x-stripeResource:
+        class_name: PricingGroup
+        in_package: ''
+    pricing_group.created:
+      description: >-
+        Occurs when the pricing groups API creates a group and assigns its
+        profile config.
+      properties:
+        object:
+          $ref: '#/components/schemas/pricing_group'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: pricing_group.created
+    pricing_group.deleted:
+      description: >-
+        Occurs when the pricing groups API deletes a group. Contains the group
+        as it appeared before deletion. No membership or pricing config events
+        are sent for its members.
+      properties:
+        object:
+          $ref: '#/components/schemas/pricing_group'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: pricing_group.deleted
+    pricing_group.updated:
+      description: >-
+        Occurs when the pricing groups API changes a group's display name or
+        assigned profile config. A combined update emits one event for the
+        group.
+      properties:
+        object:
+          $ref: '#/components/schemas/pricing_group'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: pricing_group.updated
     prism_resources_authorization_evaluation_authorization_details:
       description: Details about the authorization.
       properties:
@@ -111167,7 +111366,12 @@ components:
             - $ref: '#/components/schemas/invoice'
           description: >-
             The most recent invoice this subscription has generated over its
-            lifecycle (for example, when it cycles or is updated).
+            lifecycle (for example, when it cycles or is updated). 
+
+
+            If the latest invoice is revised using invoice revisions, then the
+            revised invoice will be attached as the latest invoice when it is
+            finalized.
           nullable: true
           x-expansionResources:
             oneOf:
@@ -114726,10 +114930,11 @@ components:
           type: integer
         trial_from_plan:
           description: >-
-            Indicates if a plan's `trial_period_days` should be applied to the
-            subscription. Setting `trial_end` per subscription is preferred, and
-            this defaults to `false`. Setting this flag to `true` together with
-            `trial_end` is not allowed. See [Using trial periods on
+            Indicates whether the subscription inherits a plan's
+            `trial_period_days` or the trial period of a price specified in
+            `items[].price`. Setting `trial_end` per subscription is preferred,
+            and this defaults to `false`. Setting this flag to `true` together
+            with `trial_end` is not allowed. See [Using trial periods on
             subscriptions](https://docs.stripe.com/billing/subscriptions/trials/free-trials)
             to learn more.
           nullable: true
@@ -123749,12 +123954,15 @@ components:
         brand:
           description: The brand of the destination gift card collected on the reader.
           enum:
+            - fiserv_valuelink
             - svs
           type: string
           x-stripeBypassValidation: true
           x-stripeEnum:
             kind: open
             values:
+              - description: Fiserv ValueLink gift card.
+                value: fiserv_valuelink
               - description: SVS gift card.
                 value: svs
         operation_type:
@@ -124061,6 +124269,14 @@ components:
         you can either validate the current state of your scenario (and test
         your assumptions), change the current state of your scenario (and test
         more complex scenarios), or keep advancing forward in time.
+
+
+        By default, you can attach up to three customers to each test clock. If
+        you need more customers than
+
+        your [test clock
+        limit](/billing/testing/test-clocks/api-advanced-usage#restrictions)
+        allows, use multiple test clocks.
       properties:
         created:
           description: >-
@@ -144204,6 +144420,7 @@ paths:
                     Changing this value for the account's representative
                     requires that the account re-accept the [terms of
                     service](/api/accounts/object#account_object-tos_acceptance).
+                  maxLength: 4
                   type: string
                 us_cfpb_data:
                   description: Demographic data related to the person.
@@ -145203,6 +145420,7 @@ paths:
                     Changing this value for the account's representative
                     requires that the account re-accept the [terms of
                     service](/api/accounts/object#account_object-tos_acceptance).
+                  maxLength: 4
                   type: string
                 us_cfpb_data:
                   description: Demographic data related to the person.
@@ -163308,7 +163526,18 @@ paths:
                   maxLength: 200
                   type: string
                 invoice_creation:
-                  description: Generate a post-purchase Invoice for one-time payments.
+                  description: >-
+                    Generate a post-purchase Invoice for one-time payments.
+
+
+                    You can't use `invoice_creation` with manual capture. If you
+                    set `payment_intent_data.capture_method` to `manual`, omit
+                    `invoice_creation`.
+
+                    For supported payment methods, [capture the Session's
+                    PaymentIntent](https://docs.stripe.com/api/payment_intents/capture)
+                    when its status is `requires_capture` and before the
+                    authorization expires.
                   properties:
                     enabled:
                       description: Set to `true` to enable invoice creation.
@@ -178338,7 +178567,11 @@ paths:
                   maxItems: 5
                   type: array
                 test_clock:
-                  description: ID of the test clock to attach to the customer.
+                  description: >-
+                    ID of the test clock to attach to the customer. By default,
+                    you can attach up to three customers to each test clock. See
+                    [test clock
+                    limits](/billing/testing/test-clocks/api-advanced-usage#restrictions).
                   maxLength: 5000
                   type: string
                 validate:
@@ -188938,12 +189171,15 @@ paths:
                 brand:
                   description: The brand of the gift card.
                   enum:
+                    - fiserv_valuelink
                     - svs
                   type: string
                   x-stripeBypassValidation: true
                   x-stripeEnum:
                     kind: open
                     values:
+                      - description: Fiserv ValueLink gift card.
+                        value: fiserv_valuelink
                       - description: SVS gift card.
                         value: svs
                 exp_month:
@@ -191370,6 +191606,49 @@ paths:
                           anyOf:
                             - items:
                                 properties:
+                                  custom_html_cel:
+                                    description: >-
+                                      Configuration for a repeatable block whose
+                                      HTML comes from a CEL expression. Omit
+                                      this hash on a keyed update to retain the
+                                      saved expression; supply it to replace the
+                                      expression.
+                                    properties:
+                                      code_snippet:
+                                        description: >-
+                                          A CEL expression that returns an HTML
+                                          string, at most 5,000 characters.
+                                          Required when `type` is `code_snippet`;
+                                          rejected otherwise.
+                                        maxLength: 5000
+                                        type: string
+                                      file:
+                                        description: >-
+                                          ID of a File containing one CEL
+                                          expression that returns an HTML string,
+                                          as UTF-8 text. Required when `type` is
+                                          `file`; rejected otherwise.
+                                        maxLength: 5000
+                                        type: string
+                                      type:
+                                        description: How the CEL expression is supplied.
+                                        enum:
+                                          - code_snippet
+                                          - file
+                                        type: string
+                                        x-stripeEnum:
+                                          kind: open
+                                          values:
+                                            - value: code_snippet
+                                            - value: file
+                                    required:
+                                      - type
+                                    title: custom_html_cel_configuration
+                                    type: object
+                                    x-stripeMostCommon:
+                                      - code_snippet
+                                      - file
+                                      - type
                                   custom_plain_text:
                                     description: >-
                                       Configuration for a repeatable literal
@@ -191415,6 +191694,7 @@ paths:
                                   type:
                                     description: The type of content block.
                                     enum:
+                                      - custom_html_cel
                                       - custom_plain_text
                                       - custom_plain_text_cel
                                       - footer_content
@@ -191426,13 +191706,13 @@ paths:
                                       - status_and_memo
                                       - tax_footnotes
                                       - title_and_logo
-                                    maxLength: 5000
                                     type: string
                                 required:
                                   - type
                                 title: block_entry
                                 type: object
                                 x-stripeMostCommon:
+                                  - custom_html_cel
                                   - custom_plain_text
                                   - custom_plain_text_cel
                                   - key
@@ -191825,6 +192105,49 @@ paths:
                           anyOf:
                             - items:
                                 properties:
+                                  custom_html_cel:
+                                    description: >-
+                                      Configuration for a repeatable block whose
+                                      HTML comes from a CEL expression. Omit
+                                      this hash on a keyed update to retain the
+                                      saved expression; supply it to replace the
+                                      expression.
+                                    properties:
+                                      code_snippet:
+                                        description: >-
+                                          A CEL expression that returns an HTML
+                                          string, at most 5,000 characters.
+                                          Required when `type` is `code_snippet`;
+                                          rejected otherwise.
+                                        maxLength: 5000
+                                        type: string
+                                      file:
+                                        description: >-
+                                          ID of a File containing one CEL
+                                          expression that returns an HTML string,
+                                          as UTF-8 text. Required when `type` is
+                                          `file`; rejected otherwise.
+                                        maxLength: 5000
+                                        type: string
+                                      type:
+                                        description: How the CEL expression is supplied.
+                                        enum:
+                                          - code_snippet
+                                          - file
+                                        type: string
+                                        x-stripeEnum:
+                                          kind: open
+                                          values:
+                                            - value: code_snippet
+                                            - value: file
+                                    required:
+                                      - type
+                                    title: custom_html_cel_configuration
+                                    type: object
+                                    x-stripeMostCommon:
+                                      - code_snippet
+                                      - file
+                                      - type
                                   custom_plain_text:
                                     description: >-
                                       Configuration for a repeatable literal
@@ -191876,6 +192199,7 @@ paths:
                                       retain the existing type; if supplied, it
                                       must match.
                                     enum:
+                                      - custom_html_cel
                                       - custom_plain_text
                                       - custom_plain_text_cel
                                       - footer_content
@@ -191887,11 +192211,11 @@ paths:
                                       - status_and_memo
                                       - tax_footnotes
                                       - title_and_logo
-                                    maxLength: 5000
                                     type: string
                                 title: update_block_entry
                                 type: object
                                 x-stripeMostCommon:
+                                  - custom_html_cel
                                   - custom_plain_text
                                   - custom_plain_text_cel
                                   - key
@@ -197351,8 +197675,6 @@ paths:
                                         the configuration item.
                                       maxLength: 5000
                                       type: string
-                                  required:
-                                    - price
                                   title: add_item_specs
                                   type: object
                                   x-stripeMostCommon:
@@ -197363,6 +197685,8 @@ paths:
                                     - tax_rates
                                     - trial
                                     - trial_offer
+                                  required:
+                                    - price
                                 remove:
                                   description: Details of the subscription item to remove.
                                   properties:
@@ -197655,8 +197979,6 @@ paths:
                                         the configuration item.
                                       maxLength: 5000
                                       type: string
-                                  required:
-                                    - price
                                   title: set_item_specs
                                   type: object
                                   x-stripeMostCommon:
@@ -197667,6 +197989,8 @@ paths:
                                     - tax_rates
                                     - trial
                                     - trial_offer
+                                  required:
+                                    - price
                                 type:
                                   description: Determines the type of item action.
                                   enum:
@@ -229722,8 +230046,6 @@ paths:
                       format: unix-time
                       minimum: 1
                       type: integer
-                  required:
-                    - refunded_at
                   title: refunded
                   type: object
                   x-stripeMostCommon:
@@ -236041,13 +236363,13 @@ paths:
                       properties: {}
                       title: param
                       type: object
-                  required:
-                    - type
                   title: payment_method_data_params
                   type: object
                   x-stripeMostCommon:
                     - billing_details
                     - metadata
+                    - type
+                  required:
                     - type
                 payment_method_options:
                   description: >-
@@ -237552,8 +237874,6 @@ paths:
                                     - '07'
                                     - '20'
                                   type: string
-                              required:
-                                - cryptogram
                               title: network_token_param
                               type: object
                               x-stripeMostCommon:
@@ -251596,13 +251916,13 @@ paths:
                       properties: {}
                       title: param
                       type: object
-                  required:
-                    - type
                   title: payment_method_data_params
                   type: object
                   x-stripeMostCommon:
                     - billing_details
                     - metadata
+                    - type
+                  required:
                     - type
                 payment_method_options:
                   description: >-
@@ -253107,8 +253427,6 @@ paths:
                                     - '07'
                                     - '20'
                                   type: string
-                              required:
-                                - cryptogram
                               title: network_token_param
                               type: object
                               x-stripeMostCommon:
@@ -271277,13 +271595,13 @@ paths:
                       properties: {}
                       title: param
                       type: object
-                  required:
-                    - type
                   title: payment_method_data_params
                   type: object
                   x-stripeMostCommon:
                     - billing_details
                     - metadata
+                    - type
+                  required:
                     - type
                 payment_method_options:
                   description: >-
@@ -272788,8 +273106,6 @@ paths:
                                     - '07'
                                     - '20'
                                   type: string
-                              required:
-                                - cryptogram
                               title: network_token_param
                               type: object
                               x-stripeMostCommon:
@@ -296919,8 +297235,6 @@ paths:
                               The customer was prompted to use a different
                               payment method.
                             value: rerouted
-                  required:
-                    - canceled_at
                   title: canceled
                   type: object
                   x-stripeMostCommon:
@@ -297083,8 +297397,6 @@ paths:
                       x-stripeMostCommon:
                         - custom
                         - type
-                  required:
-                    - failed_at
                   title: failed
                   type: object
                   x-stripeMostCommon:
@@ -297147,8 +297459,6 @@ paths:
                       x-stripeMostCommon:
                         - custom
                         - type
-                  required:
-                    - guaranteed_at
                   title: guaranteed
                   type: object
                   x-stripeMostCommon:
@@ -298328,8 +298638,6 @@ paths:
                               The customer was prompted to use a different
                               payment method.
                             value: rerouted
-                  required:
-                    - canceled_at
                   title: canceled
                   type: object
                   x-stripeMostCommon:
@@ -298466,8 +298774,6 @@ paths:
                       x-stripeMostCommon:
                         - custom
                         - type
-                  required:
-                    - failed_at
                   title: failed
                   type: object
                   x-stripeMostCommon:
@@ -298530,8 +298836,6 @@ paths:
                       x-stripeMostCommon:
                         - custom
                         - type
-                  required:
-                    - guaranteed_at
                   title: guaranteed
                   type: object
                   x-stripeMostCommon:
@@ -300582,8 +300886,6 @@ paths:
                       format: unix-time
                       minimum: 1
                       type: integer
-                  required:
-                    - refunded_at
                   title: refunded
                   type: object
                   x-stripeMostCommon:
@@ -307989,8 +308291,6 @@ paths:
                                     configuration item.
                                   maxLength: 5000
                                   type: string
-                              required:
-                                - price
                               title: add_item_specs
                               type: object
                               x-stripeMostCommon:
@@ -308001,6 +308301,8 @@ paths:
                                 - tax_rates
                                 - trial
                                 - trial_offer
+                              required:
+                                - price
                             add_metadata:
                               additionalProperties:
                                 maxLength: 500
@@ -308449,8 +308751,6 @@ paths:
                                       configuration item.
                                     maxLength: 5000
                                     type: string
-                                required:
-                                  - price
                                 title: set_item_specs
                                 type: object
                                 x-stripeMostCommon:
@@ -308461,6 +308761,8 @@ paths:
                                   - tax_rates
                                   - trial
                                   - trial_offer
+                                required:
+                                  - price
                               type: array
                             set_metadata:
                               anyOf:
@@ -311111,8 +311413,6 @@ paths:
                                     configuration item.
                                   maxLength: 5000
                                   type: string
-                              required:
-                                - price
                               title: add_item_specs
                               type: object
                               x-stripeMostCommon:
@@ -311123,6 +311423,8 @@ paths:
                                 - tax_rates
                                 - trial
                                 - trial_offer
+                              required:
+                                - price
                             add_metadata:
                               additionalProperties:
                                 maxLength: 500
@@ -311571,8 +311873,6 @@ paths:
                                       configuration item.
                                     maxLength: 5000
                                     type: string
-                                required:
-                                  - price
                                 title: set_item_specs
                                 type: object
                                 x-stripeMostCommon:
@@ -311583,6 +311883,8 @@ paths:
                                   - tax_rates
                                   - trial
                                   - trial_offer
+                                required:
+                                  - price
                               type: array
                             set_metadata:
                               anyOf:
@@ -316055,8 +316357,6 @@ paths:
                         payments.
                       maxLength: 5000
                       type: string
-                  required:
-                    - radar_session
                   title: client_device_metadata_wrapper
                   type: object
                   x-stripeMostCommon:
@@ -316455,8 +316755,6 @@ paths:
                                 value: cashapp
                               - description: Inline PayPal details.
                                 value: paypal
-                      required:
-                        - payment_method
                       title: payment_method_details
                       type: object
                       x-stripeMostCommon:
@@ -323102,13 +323400,13 @@ paths:
                       properties: {}
                       title: param
                       type: object
-                  required:
-                    - type
                   title: payment_method_data_params
                   type: object
                   x-stripeMostCommon:
                     - billing_details
                     - metadata
+                    - type
+                  required:
                     - type
                 payment_method_options:
                   description: Payment method-specific configuration for this SetupIntent.
@@ -323521,8 +323819,6 @@ paths:
                                 - '07'
                                 - '20'
                               type: string
-                          required:
-                            - cryptogram
                           title: network_token_param
                           type: object
                           x-stripeMostCommon:
@@ -326392,13 +326688,13 @@ paths:
                       properties: {}
                       title: param
                       type: object
-                  required:
-                    - type
                   title: payment_method_data_params
                   type: object
                   x-stripeMostCommon:
                     - billing_details
                     - metadata
+                    - type
+                  required:
                     - type
                 payment_method_options:
                   description: Payment method-specific configuration for this SetupIntent.
@@ -326811,8 +327107,6 @@ paths:
                                 - '07'
                                 - '20'
                               type: string
-                          required:
-                            - cryptogram
                           title: network_token_param
                           type: object
                           x-stripeMostCommon:
@@ -329576,13 +329870,13 @@ paths:
                       properties: {}
                       title: param
                       type: object
-                  required:
-                    - type
                   title: payment_method_data_params
                   type: object
                   x-stripeMostCommon:
                     - billing_details
                     - metadata
+                    - type
+                  required:
                     - type
                 payment_method_options:
                   description: Payment method-specific configuration for this SetupIntent.
@@ -329995,8 +330289,6 @@ paths:
                                 - '07'
                                 - '20'
                               type: string
-                          required:
-                            - cryptogram
                           title: network_token_param
                           type: object
                           x-stripeMostCommon:
@@ -340913,8 +341205,6 @@ paths:
                                     configuration item.
                                   maxLength: 5000
                                   type: string
-                              required:
-                                - price
                               title: add_item_specs
                               type: object
                               x-stripeMostCommon:
@@ -340925,6 +341215,8 @@ paths:
                                 - tax_rates
                                 - trial
                                 - trial_offer
+                              required:
+                                - price
                             remove:
                               description: Details of the subscription item to remove.
                               properties:
@@ -341212,8 +341504,6 @@ paths:
                                     configuration item.
                                   maxLength: 5000
                                   type: string
-                              required:
-                                - price
                               title: set_item_specs
                               type: object
                               x-stripeMostCommon:
@@ -341224,6 +341514,8 @@ paths:
                                 - tax_rates
                                 - trial
                                 - trial_offer
+                              required:
+                                - price
                             type:
                               description: Determines the type of item action.
                               enum:
@@ -344769,8 +345061,9 @@ paths:
                     to learn more.
                 trial_from_plan:
                   description: >-
-                    Indicates if a plan's `trial_period_days` should be applied
-                    to the subscription. Setting `trial_end` per subscription is
+                    Indicates whether the subscription inherits a plan's
+                    `trial_period_days` or the trial period of a price specified
+                    in `items[].price`. Setting `trial_end` per subscription is
                     preferred, and this defaults to `false`. Setting this flag
                     to `true` together with `trial_end` is not allowed. See
                     [Using trial periods on
@@ -347994,8 +348287,9 @@ paths:
                     most two years from `billing_cycle_anchor`.
                 trial_from_plan:
                   description: >-
-                    Indicates if a plan's `trial_period_days` should be applied
-                    to the subscription. Setting `trial_end` per subscription is
+                    Indicates whether the subscription inherits a plan's
+                    `trial_period_days` or the trial period of a price specified
+                    in `items[].price`. Setting `trial_end` per subscription is
                     preferred, and this defaults to `false`. Setting this flag
                     to `true` together with `trial_end` is not allowed. See
                     [Using trial periods on
@@ -362472,12 +362766,15 @@ paths:
                 brand:
                   description: The brand of the gift card.
                   enum:
+                    - fiserv_valuelink
                     - svs
                   type: string
                   x-stripeBypassValidation: true
                   x-stripeEnum:
                     kind: open
                     values:
+                      - description: Fiserv ValueLink gift card.
+                        value: fiserv_valuelink
                       - description: SVS gift card.
                         value: svs
                 enable_customer_cancellation:
@@ -362596,12 +362893,15 @@ paths:
                 brand:
                   description: The brand of the gift card.
                   enum:
+                    - fiserv_valuelink
                     - svs
                   type: string
                   x-stripeBypassValidation: true
                   x-stripeEnum:
                     kind: open
                     values:
+                      - description: Fiserv ValueLink gift card.
+                        value: fiserv_valuelink
                       - description: SVS gift card.
                         value: svs
                 enable_customer_cancellation:
@@ -362667,12 +362967,15 @@ paths:
                 brand:
                   description: The brand of the gift card.
                   enum:
+                    - fiserv_valuelink
                     - svs
                   type: string
                   x-stripeBypassValidation: true
                   x-stripeEnum:
                     kind: open
                     values:
+                      - description: Fiserv ValueLink gift card.
+                        value: fiserv_valuelink
                       - description: SVS gift card.
                         value: svs
                 enable_customer_cancellation:
@@ -362989,12 +363292,15 @@ paths:
                     gift_card_brand:
                       description: The gift card brand to use in the transaction.
                       enum:
+                        - fiserv_valuelink
                         - svs
                       type: string
                       x-stripeBypassValidation: true
                       x-stripeEnum:
                         kind: open
                         values:
+                          - description: Fiserv ValueLink gift card.
+                            value: fiserv_valuelink
                           - description: SVS gift card.
                             value: svs
                     skip_tipping:
@@ -363276,12 +363582,15 @@ paths:
                     gift_card_brand:
                       description: The gift card brand to use in the transaction.
                       enum:
+                        - fiserv_valuelink
                         - svs
                       type: string
                       x-stripeBypassValidation: true
                       x-stripeEnum:
                         kind: open
                         values:
+                          - description: Fiserv ValueLink gift card.
+                            value: fiserv_valuelink
                           - description: SVS gift card.
                             value: svs
                     return_url:
@@ -363536,12 +363845,15 @@ paths:
                             The brand of the destination gift card to collect on
                             the reader.
                           enum:
+                            - fiserv_valuelink
                             - svs
                           type: string
                           x-stripeBypassValidation: true
                           x-stripeEnum:
                             kind: open
                             values:
+                              - description: Fiserv ValueLink gift card.
+                                value: fiserv_valuelink
                               - description: SVS gift card.
                                 value: svs
                         operation_type:
@@ -363645,12 +363957,15 @@ paths:
                 brand:
                   description: The brand of the gift card.
                   enum:
+                    - fiserv_valuelink
                     - svs
                   type: string
                   x-stripeBypassValidation: true
                   x-stripeEnum:
                     kind: open
                     values:
+                      - description: Fiserv ValueLink gift card.
+                        value: fiserv_valuelink
                       - description: SVS gift card.
                         value: svs
                 currency:
@@ -365392,13 +365707,13 @@ paths:
                       properties: {}
                       title: param
                       type: object
-                  required:
-                    - type
                   title: payment_method_data_params
                   type: object
                   x-stripeMostCommon:
                     - billing_details
                     - metadata
+                    - type
+                  required:
                     - type
                 payment_method_options:
                   description: >-
@@ -370869,12 +371184,15 @@ paths:
                     brand:
                       description: The brand of the gift card.
                       enum:
+                        - fiserv_valuelink
                         - svs
                       type: string
                       x-stripeBypassValidation: true
                       x-stripeEnum:
                         kind: open
                         values:
+                          - description: Fiserv ValueLink gift card.
+                            value: fiserv_valuelink
                           - description: SVS gift card.
                             value: svs
                     track_2:
@@ -375890,6 +376208,7 @@ paths:
                         Changing this value for the account's representative
                         requires that the account re-accept the [terms of
                         service](/api/accounts/object#account_object-tos_acceptance).
+                      maxLength: 4
                       type: string
                     us_cfpb_data:
                       description: Demographic data related to the person.
