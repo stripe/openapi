@@ -10,8 +10,8 @@ info:
     email: dev-platform@stripe.com
   version: development
   x-stripeCommit:
-    v1: 7a31251854effc9904e9dad94d465ab1e2e2e1ac
-    v2: b9cc9ed42da6919fbeb789dc4203712655de88a2
+    v1: feccfdd12fadb35942f24c7e668664003ac738c6
+    v2: a5115a6d77bf73321a9b746443779bb95399c922
   x-stripeReleasePhase: ga
   x-stripeSpecAudience: sdk
   x-stripeSpecFilename: spec3.ga.sdk
@@ -19105,7 +19105,8 @@ paths:
                         type: string
                         description: "String of your choice that your integration\
                           \ can use to reconcile this field. Must be unique to this\
-                          \ field, alphanumeric, and up to 200 characters."
+                          \ field, contain only ASCII letters, digits, underscores,\
+                          \ or hyphens, and be up to 200 characters."
                       label:
                         title: custom_field_label_param
                         required:
@@ -77798,7 +77799,8 @@ paths:
                         type: string
                         description: "String of your choice that your integration\
                           \ can use to reconcile this field. Must be unique to this\
-                          \ field, alphanumeric, and up to 200 characters."
+                          \ field, contain only ASCII letters, digits, underscores,\
+                          \ or hyphens, and be up to 200 characters."
                       label:
                         title: custom_field_label_param
                         required:
@@ -79592,7 +79594,8 @@ paths:
                           type: string
                           description: "String of your choice that your integration\
                             \ can use to reconcile this field. Must be unique to this\
-                            \ field, alphanumeric, and up to 200 characters."
+                            \ field, contain only ASCII letters, digits, underscores,\
+                            \ or hyphens, and be up to 200 characters."
                         label:
                           title: custom_field_label_param
                           required:
@@ -137665,9 +137668,10 @@ paths:
                           description: Type of challenge flow you requested for this
                             3DS Authentication.
                           enum:
+                          - issuer_requested
                           - mandated
                           - preferred
-                          x-stripeBypassValidation: true
+                          - trust_list_prompt_requested
                       description: Contains additional details about your challenge
                         flow preference for this 3DS Authentication.
                       x-stripeMostCommon:
@@ -137701,8 +137705,11 @@ paths:
                             this 3DS Authentication.
                           enum:
                           - low_risk
+                          - low_value
                           - none
-                          x-stripeBypassValidation: true
+                          - sca_already_performed
+                          - secure_corporate_payment
+                          - trust_list
                       description: Contains additional details about your frictionless
                         flow preference for this 3DS Authentication.
                       x-stripeMostCommon:
@@ -221005,8 +221012,8 @@ components:
           maxLength: 5000
           type: string
           description: "String of your choice that your integration can use to reconcile\
-            \ this field. Must be unique to this field, alphanumeric, and up to 200\
-            \ characters."
+            \ this field. Must be unique to this field, contain only ASCII letters,\
+            \ digits, underscores, or hyphens, and be up to 200 characters."
         label:
           $ref: '#/components/schemas/payment_links_resource_custom_fields_label'
         numeric:
@@ -231926,8 +231933,8 @@ components:
           maxLength: 5000
           type: string
           description: "String of your choice that your integration can use to reconcile\
-            \ this field. Must be unique to this field, alphanumeric, and up to 200\
-            \ characters."
+            \ this field. Must be unique to this field, contain only ASCII letters,\
+            \ digits, underscores, or hyphens, and be up to 200 characters."
         label:
           $ref: '#/components/schemas/payment_pages_checkout_session_custom_fields_label'
         numeric:
@@ -257061,9 +257068,10 @@ components:
           type: string
           description: Type of challenge flow you requested for this 3DS Authentication.
           enum:
+          - issuer_requested
           - mandated
           - preferred
-          x-stripeBypassValidation: true
+          - trust_list_prompt_requested
       description: ""
       x-expandableFields: []
       x-stripeMostCommon:
@@ -257170,8 +257178,11 @@ components:
           description: Type of frictionless flow you requested for this 3DS Authentication.
           enum:
           - low_risk
+          - low_value
           - none
-          x-stripeBypassValidation: true
+          - sca_already_performed
+          - secure_corporate_payment
+          - trust_list
       description: ""
       x-expandableFields: []
       x-stripeMostCommon:
@@ -257321,7 +257332,12 @@ components:
           - "04"
           - "05"
           - "06"
-          x-stripeBypassValidation: true
+          - "07"
+          - "08"
+          - "09"
+          - "10"
+          - "11"
+          - "13"
           x-stripeEnum:
             kind: open
             values:
@@ -257338,6 +257354,20 @@ components:
               value: "05"
             - description: No challenge requested (data share is performed)
               value: "06"
+            - description: No challenge requested (strong consumer authentication
+                is already performed)
+              value: "07"
+            - description: No challenge requested (trust list)
+              value: "08"
+            - description: Challenge requested (trust list prompt requested if challenge
+                required)
+              value: "09"
+            - description: No challenge requested (low value)
+              value: "10"
+            - description: No challenge requested (secure corporate payment)
+              value: "11"
+            - description: Challenge requested (issuer requested)
+              value: "13"
         rreq:
           maxLength: 5000
           type: string
@@ -374147,10 +374177,23 @@ components:
       type: object
       properties:
         changes:
+          required:
+          - after
+          - before
           type: object
-          description: Always `null` because this event type doesn't track related
-            object changes.
-          nullable: true
+          properties:
+            after:
+              type: object
+              description: Updated values of properties that the event changed. This
+                is `null` for deletion events.
+            before:
+              type: object
+              description: Values of properties before the event changes. This is
+                `null` for creation events.
+              nullable: true
+          description: "Changes that the event makes to properties in the related\
+            \ object. See the [Transaction](https://docs.stripe.com/api/v2/money-management/transactions/object)\
+            \ object for the structure of `before` and `after`."
         context:
           type: string
           description: Authentication context needed to fetch the event or related
@@ -374296,10 +374339,22 @@ components:
       type: object
       properties:
         changes:
+          required:
+          - after
+          - before
           type: object
-          description: Always `null` because this event type doesn't track related
-            object changes.
-          nullable: true
+          properties:
+            after:
+              type: object
+              description: Updated values of properties that the event changed. This
+                is `null` for deletion events.
+            before:
+              type: object
+              description: Values of properties before the event changes. This is
+                `null` for creation events.
+          description: "Changes that the event makes to properties in the related\
+            \ object. See the [Transaction](https://docs.stripe.com/api/v2/money-management/transactions/object)\
+            \ object for the structure of `before` and `after`."
         context:
           type: string
           description: Authentication context needed to fetch the event or related

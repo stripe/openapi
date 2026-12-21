@@ -29125,7 +29125,8 @@ paths:
                         type: string
                         description: "String of your choice that your integration\
                           \ can use to reconcile this field. Must be unique to this\
-                          \ field, alphanumeric, and up to 200 characters."
+                          \ field, contain only ASCII letters, digits, underscores,\
+                          \ or hyphens, and be up to 200 characters."
                       label:
                         title: custom_field_label_param
                         required:
@@ -134100,7 +134101,8 @@ paths:
                         type: string
                         description: "String of your choice that your integration\
                           \ can use to reconcile this field. Must be unique to this\
-                          \ field, alphanumeric, and up to 200 characters."
+                          \ field, contain only ASCII letters, digits, underscores,\
+                          \ or hyphens, and be up to 200 characters."
                       label:
                         title: custom_field_label_param
                         required:
@@ -135933,7 +135935,8 @@ paths:
                           type: string
                           description: "String of your choice that your integration\
                             \ can use to reconcile this field. Must be unique to this\
-                            \ field, alphanumeric, and up to 200 characters."
+                            \ field, contain only ASCII letters, digits, underscores,\
+                            \ or hyphens, and be up to 200 characters."
                         label:
                           title: custom_field_label_param
                           required:
@@ -177865,8 +177868,6 @@ paths:
         content:
           application/x-www-form-urlencoded:
             schema:
-              required:
-              - usage_limits
               type: object
               properties:
                 expand:
@@ -178048,7 +178049,12 @@ paths:
                         - description: The shared payment token's amount usage limit
                             resets each year.
                           value: year
-                  description: Limits on how this SharedPaymentToken can be used.
+                  description: |-
+                    {% if $features.spt_issuer_scoped_creation_lifecycle %}
+                    Limits on how this SharedPaymentToken can be used. Tokens created without usage limits expire after 10 minutes. You can't resolve these tokens.
+                    {% else /%}
+                    Limits on how this SharedPaymentToken can be used.
+                    {% /if %}
                   x-stripeMostCommon:
                   - currency
                   - expires_at
@@ -178086,7 +178092,7 @@ paths:
               usage_limits:
                 style: deepObject
                 explode: true
-        required: true
+        required: false
       responses:
         "200":
           description: Successful response.
@@ -282593,6 +282599,7 @@ paths:
             application/json:
               schema:
                 oneOf:
+                - $ref: '#/components/schemas/v2.error.azure_resource_policy_violation'
                 - $ref: '#/components/schemas/v2.error.expired_azure_partner_authorization'
                 - $ref: '#/components/schemas/v2.error.idempotency_error'
                 - $ref: '#/components/schemas/v2.error.invalid_azure_partner_authorization'
@@ -282635,6 +282642,10 @@ paths:
             signing_secret: null
             url: https://example.com/my/webhook/endpoint
       x-stripeErrors:
+      - code: azure_resource_policy_violation
+        description: Error returned when Azure Policy blocks creation of an Event
+          Grid partner channel.
+        httpStatusCode: 400
       - code: expired_azure_partner_authorization
         description: Error returned when a user tries to create an event destination
           with an expired Azure partner authorization.
@@ -285844,6 +285855,7 @@ paths:
                   enum:
                   - FORM_URLENCODED
                   - JSON
+                  - XML
                   x-stripeEnum:
                     kind: open
                     values:
@@ -285856,6 +285868,11 @@ paths:
                         JSON request and response bodies. Injection and redaction locations use JSONPath,
                         such as `$.card.number`.
                       value: JSON
+                    - description: |-
+                        XML request and response bodies. Injection and redaction locations use a restricted
+                        subset of XPath. Use absolute paths such as `/payment/card/number`. The proxy
+                        doesn't support descendant selectors (`//`) or wildcards (`*`).
+                      value: XML
                 host:
                   type: string
                   description: "The destination hostname, without a scheme, port,\
@@ -286466,6 +286483,7 @@ paths:
                   enum:
                   - FORM_URLENCODED
                   - JSON
+                  - XML
                   x-stripeEnum:
                     kind: open
                     values:
@@ -286478,6 +286496,11 @@ paths:
                         JSON request and response bodies. Injection and redaction locations use JSONPath,
                         such as `$.card.number`.
                       value: JSON
+                    - description: |-
+                        XML request and response bodies. Injection and redaction locations use a restricted
+                        subset of XPath. Use absolute paths such as `/payment/card/number`. The proxy
+                        doesn't support descendant selectors (`//`) or wildcards (`*`).
+                      value: XML
                 host:
                   type: string
                   description: "The destination hostname, without a scheme, port,\
@@ -389212,8 +389235,8 @@ components:
           maxLength: 5000
           type: string
           description: "String of your choice that your integration can use to reconcile\
-            \ this field. Must be unique to this field, alphanumeric, and up to 200\
-            \ characters."
+            \ this field. Must be unique to this field, contain only ASCII letters,\
+            \ digits, underscores, or hyphens, and be up to 200 characters."
         label:
           $ref: '#/components/schemas/payment_links_resource_custom_fields_label'
         numeric:
@@ -402788,8 +402811,8 @@ components:
           maxLength: 5000
           type: string
           description: "String of your choice that your integration can use to reconcile\
-            \ this field. Must be unique to this field, alphanumeric, and up to 200\
-            \ characters."
+            \ this field. Must be unique to this field, contain only ASCII letters,\
+            \ digits, underscores, or hyphens, and be up to 200 characters."
         label:
           $ref: '#/components/schemas/payment_pages_checkout_session_custom_fields_label'
         numeric:
@@ -639017,6 +639040,7 @@ components:
           enum:
           - FORM_URLENCODED
           - JSON
+          - XML
           x-stripeEnum:
             kind: open
             values:
@@ -639029,6 +639053,11 @@ components:
                 JSON request and response bodies. Injection and redaction locations use JSONPath,
                 such as `$.card.number`.
               value: JSON
+            - description: |-
+                XML request and response bodies. Injection and redaction locations use a restricted
+                subset of XPath. Use absolute paths such as `/payment/card/number`. The proxy
+                doesn't support descendant selectors (`//`) or wildcards (`*`).
+              value: XML
         created:
           type: string
           description: Created timestamp.
@@ -648544,6 +648573,33 @@ components:
       description: Returned when the merchant doesn't have a valid origin address.
       x-stripeError:
         code: automatic_tax_no_merchant_location
+        httpStatusCode: 400
+    v2.error.azure_resource_policy_violation:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - azure_resource_policy_violation
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: Error returned when Azure Policy blocks creation of an Event Grid
+        partner channel.
+      x-stripeError:
+        code: azure_resource_policy_violation
         httpStatusCode: 400
     v2.error.batch_api_non_cancellable_job:
       required:
