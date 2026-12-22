@@ -28610,7 +28610,7 @@ paths:
                       - allow_promotion_codes
                       - enabled
                   description: Configure actions after a Checkout Session has expired.
-                    You can't set this parameter if `ui_mode` is `elements`.
+                    You can't set this parameter if `ui_mode` is `elements` or `form`.
                   x-stripeMostCommon:
                   - recovery
                 allow_promotion_codes:
@@ -44615,6 +44615,7 @@ paths:
       parameters:
       - name: customer
         in: path
+        description: The ID of the customer whose source to update.
         required: true
         style: simple
         explode: false
@@ -44624,6 +44625,7 @@ paths:
         x-stripeLessCommon: true
       - name: id
         in: path
+        description: The ID of the source to update.
         required: true
         style: simple
         explode: false
@@ -44818,6 +44820,7 @@ paths:
       parameters:
       - name: customer
         in: path
+        description: The ID of the customer whose source to delete.
         required: true
         style: simple
         explode: false
@@ -134892,7 +134895,6 @@ paths:
                   enum:
                   - always
                   - if_required
-                  x-stripeBypassValidation: true
                 payment_method_options:
                   title: payment_method_options_params
                   type: object
@@ -136591,7 +136593,6 @@ paths:
                   enum:
                   - always
                   - if_required
-                  x-stripeBypassValidation: true
                 payment_method_options:
                   description: Payment-method-specific configuration.
                   anyOf:
@@ -388765,7 +388766,6 @@ components:
           enum:
           - always
           - if_required
-          x-stripeBypassValidation: true
         payment_method_options:
           description: Payment-method-specific configuration.
           nullable: true
@@ -405557,6 +405557,7 @@ components:
           - unionpay
           - unknown
           - visa
+          x-stripeBypassValidation: true
         checks:
           description: Check results by Card networks on Card address and CVC at time
             of payment.
@@ -406057,6 +406058,7 @@ components:
           - unionpay
           - unknown
           - visa
+          x-stripeBypassValidation: true
         capture_before:
           type: integer
           description: "When using manual capture, a future timestamp at which the\
@@ -423183,6 +423185,37 @@ components:
       x-stripeMostCommon:
       - currency
       - value
+    shared_payment_tokens_confirm_otp:
+      title: SharedPaymentTokensConfirmOtp
+      required:
+      - auth_method_id
+      type: object
+      properties:
+        auth_method_id:
+          maxLength: 5000
+          type: string
+          description: The selected authentication method ID.
+      description: ""
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - auth_method_id
+    shared_payment_tokens_initiate_otp:
+      title: SharedPaymentTokensInitiateOtp
+      required:
+      - auth_methods
+      type: object
+      properties:
+        auth_methods:
+          type: array
+          description: The available issuer-provided methods for receiving a verification
+            code.
+          items:
+            $ref: '#/components/schemas/shared_payment_tokens_otp_auth_method'
+      description: ""
+      x-expandableFields:
+      - auth_methods
+      x-stripeMostCommon:
+      - auth_methods
     shared_payment_tokens_next_action:
       title: SharedPaymentTokensNextAction
       required:
@@ -423191,6 +423224,17 @@ components:
       - use_stripe_sdk
       type: object
       properties:
+        confirm_otp:
+          description: The selected verification method when `next_action.type` is
+            `confirm_otp`.
+          nullable: true
+          anyOf:
+          - $ref: '#/components/schemas/shared_payment_tokens_confirm_otp'
+        initiate_otp:
+          description: Available verification methods when `next_action.type` is `initiate_otp`.
+          nullable: true
+          anyOf:
+          - $ref: '#/components/schemas/shared_payment_tokens_initiate_otp'
         redirect_to_url:
           description: Contains details for handling the next action by redirecting
             the customer. Present when `next_action.type` is `redirect_to_url`.
@@ -423202,11 +423246,19 @@ components:
           description: Specifies the type of next action required. Determines which
             child attribute contains action details.
           enum:
+          - confirm_otp
+          - initiate_otp
           - redirect_to_url
           - use_stripe_sdk
           x-stripeEnum:
             kind: open
             values:
+            - description: Indicates that the next action requires submitting the
+                verification code.
+              value: confirm_otp
+            - description: Indicates that the next action requires selecting an authentication
+                method to receive a verification code.
+              value: initiate_otp
             - description: Indicates that the next action requires redirecting the
                 customer to another URL.
               value: redirect_to_url
@@ -423221,9 +423273,13 @@ components:
           - $ref: '#/components/schemas/shared_payment_tokens_use_stripe_sdk'
       description: ""
       x-expandableFields:
+      - confirm_otp
+      - initiate_otp
       - redirect_to_url
       - use_stripe_sdk
       x-stripeMostCommon:
+      - confirm_otp
+      - initiate_otp
       - redirect_to_url
       - type
       - use_stripe_sdk
@@ -423249,6 +423305,42 @@ components:
       x-stripeMostCommon:
       - return_url
       - url
+    shared_payment_tokens_otp_auth_method:
+      title: SharedPaymentTokensOtpAuthMethod
+      required:
+      - id
+      - masked_destination
+      - type
+      type: object
+      properties:
+        id:
+          maxLength: 5000
+          type: string
+          description: The opaque partner authentication method ID.
+        masked_destination:
+          maxLength: 5000
+          type: string
+          description: The masked phone number or email address supplied by the issuer.
+          nullable: true
+        type:
+          type: string
+          description: The verification code delivery channel.
+          enum:
+          - email
+          - sms
+          x-stripeEnum:
+            kind: open
+            values:
+            - description: Receive the verification code by email.
+              value: email
+            - description: Receive the verification code by SMS.
+              value: sms
+      description: ""
+      x-expandableFields: []
+      x-stripeMostCommon:
+      - id
+      - masked_destination
+      - type
     shared_payment_tokens_payment_method_details:
       title: SharedPaymentTokensPaymentMethodDetails
       required:
