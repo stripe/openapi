@@ -27,8 +27,8 @@ info:
   - id_bank_transfer_beta=v2
   - fx_quote_preview=v1
   x-stripeCommit:
-    v1: e6076358fcc000a681766a71462b1d4ff5f1b252
-    v2: 4c1f1149b603fd6961458a3260926c54c11b7134
+    v1: 03535706db22a689ecdb166afc2f82111a39961e
+    v2: 44405f6cc05ef21eac04fa7a26b87cf976eaaef4
   x-stripeReleasePhase: public_preview
   x-stripeSpecAudience: sdk
   x-stripeSpecFilename: spec3.public_preview.sdk
@@ -139162,6 +139162,7 @@ paths:
                   - onboarding_status
                   - onboarding_surface
                   - orchestrated_commerce_agreements
+                  - origin
                   - outcome
                   - outstanding_balance
                   - outstanding_date
@@ -221722,6 +221723,7 @@ paths:
                 - $ref: '#/components/schemas/v2.error.query_run_invalid_parameters'
                 - $ref: '#/components/schemas/v2.error.query_run_invalid_sql'
                 - $ref: '#/components/schemas/v2.error.query_run_submit_rate_limit_exceeded'
+                - $ref: '#/components/schemas/v2.error.query_run_usage_cap_exceeded'
                 - $ref: '#/components/schemas/v2.error'
       x-stableId: v2_method_data_create_query_run
       x-stripeDocsSamples:
@@ -221791,6 +221793,10 @@ paths:
           making the request may submit per second.
           Reduce the request rate and retry; this is unaffected by how many query runs are in flight.
         httpStatusCode: 429
+      - code: query_run_usage_cap_exceeded
+        description: Returned when the account or organization has reached its monthly
+          Data API usage cap.
+        httpStatusCode: 403
   /v2/data/query_runs/{id}:
     get:
       summary: Retrieve a Query Run
@@ -221995,6 +222001,7 @@ paths:
       description: |-
         Returns a list of `ReportRun` objects created through the API, most recent first. Listed
         `ReportRun` objects don't include `result` or `sql`. Retrieve a `ReportRun` to access them.
+        Returns a `404` error if `report` doesn't match an existing `Report`.
       operationId: GetV2DataReportRuns
       parameters:
       - name: created
@@ -222033,8 +222040,9 @@ paths:
           type: integer
       - name: report
         in: query
-        description: "If supplied, only return report runs of the `Report` with this\
-          \ ID."
+        description: |-
+          If supplied, only return report runs of the `Report` with this ID. Returns a `404` error if
+          no `Report` has this ID.
         required: false
         style: form
         schema:
@@ -222142,6 +222150,7 @@ paths:
                 oneOf:
                 - $ref: '#/components/schemas/v2.error.invalid_fields'
                 - $ref: '#/components/schemas/v2.error.invalid_filters'
+                - $ref: '#/components/schemas/v2.error.not_found'
                 - $ref: '#/components/schemas/v2.error'
       x-stableId: v2_method_data_list_report_runs
       x-stripeDocsSamples:
@@ -222192,6 +222201,9 @@ paths:
       - code: invalid_filters
         description: Error returned when filter parameters in the request are invalid.
         httpStatusCode: 400
+      - code: not_found
+        description: The resource wasn't found.
+        httpStatusCode: 404
     post:
       summary: Create a Report Run
       description: |-
@@ -235467,6 +235479,7 @@ paths:
                 oneOf:
                 - $ref: '#/components/schemas/v2.error.not_found'
                 - $ref: '#/components/schemas/v2.error.recipient_verification_not_acknowledgable'
+                - $ref: '#/components/schemas/v2.error.recipient_verification_with_payout_intent_not_acknowledgable'
                 - $ref: '#/components/schemas/v2.error'
       x-stableId: v2_method_acknowledge_recipient_verification
       x-stripeDocsSamples:
@@ -235498,6 +235511,11 @@ paths:
       - code: recipient_verification_not_acknowledgable
         description: Error returned when the user tries to acknowledge a RECVER that
           is not in awaiting_acknowledgement status.
+        httpStatusCode: 400
+      - code: recipient_verification_with_payout_intent_not_acknowledgable
+        description: Error returned when the user tries to acknowledge a RECVER that
+          is bound to a PayoutIntent. Such a RECVER is acknowledged by confirming
+          the PayoutIntent.
         httpStatusCode: 400
   /v2/money_management/spending_mandates:
     get:
@@ -461314,6 +461332,33 @@ components:
       x-stripeError:
         code: query_run_submit_rate_limit_exceeded
         httpStatusCode: 429
+    v2.error.query_run_usage_cap_exceeded:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - query_run_usage_cap_exceeded
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: Returned when the account or organization has reached its monthly
+        Data API usage cap.
+      x-stripeError:
+        code: query_run_usage_cap_exceeded
+        httpStatusCode: 403
     v2.error.recipient_amount_limit_exceeded:
       required:
       - error
@@ -461734,6 +461779,34 @@ components:
         required account information of the recipient cannot be identified.
       x-stripeError:
         code: recipient_verification_recipient_not_found
+        httpStatusCode: 400
+    v2.error.recipient_verification_with_payout_intent_not_acknowledgable:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - recipient_verification_with_payout_intent_not_acknowledgable
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: Error returned when the user tries to acknowledge a RECVER that
+        is bound to a PayoutIntent. Such a RECVER is acknowledged by confirming the
+        PayoutIntent.
+      x-stripeError:
+        code: recipient_verification_with_payout_intent_not_acknowledgable
         httpStatusCode: 400
     v2.error.registration_date_invalid:
       required:

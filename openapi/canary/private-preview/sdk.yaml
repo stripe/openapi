@@ -288552,6 +288552,7 @@ paths:
                 - $ref: '#/components/schemas/v2.error.query_run_invalid_parameters'
                 - $ref: '#/components/schemas/v2.error.query_run_invalid_sql'
                 - $ref: '#/components/schemas/v2.error.query_run_submit_rate_limit_exceeded'
+                - $ref: '#/components/schemas/v2.error.query_run_usage_cap_exceeded'
                 - $ref: '#/components/schemas/v2.error'
       x-stableId: v2_method_data_create_query_run
       x-stripeDocsSamples:
@@ -288626,6 +288627,10 @@ paths:
           making the request may submit per second.
           Reduce the request rate and retry; this is unaffected by how many query runs are in flight.
         httpStatusCode: 429
+      - code: query_run_usage_cap_exceeded
+        description: Returned when the account or organization has reached its monthly
+          Data API usage cap.
+        httpStatusCode: 403
   /v2/data/query_runs/{id}:
     get:
       summary: Retrieve a Query Run
@@ -624956,10 +624961,44 @@ components:
             network:
               type: object
               properties:
+                card_brand:
+                  type: string
+                  description: |-
+                    The card brand for this network cost, e.g. `visa`, `mastercard`, `amex`,
+                    `cartes_bancaires` or `unknown`. The list of values is non-exhaustive. Null for network
+                    fees that aren't tied to a card brand.
+                cost_plan_name:
+                  type: string
+                  description: |-
+                    The human-readable network plan name, matching the Cost+ IC+ report. This is a display
+                    string, not a stable identifier.
+                cost_type:
+                  type: string
+                  description: The category of network cost. Currently populated only
+                    for IC+ network costs.
+                  enum:
+                  - card_scheme
+                  - discount
+                  - interchange
+                  - non_transactional_card_scheme
+                  x-stripeEnum:
+                    kind: open
+                    values:
+                    - description: Card scheme fee charged by the card network for
+                        a transaction.
+                      value: card_scheme
+                    - description: The American Express discount rate.
+                      value: discount
+                    - description: Interchange fee set by the card network and paid
+                        to the card issuer.
+                      value: interchange
+                    - description: Card scheme fee charged by the card network that
+                        isn't tied to a single transaction.
+                      value: non_transactional_card_scheme
                 feature_name:
                   type: string
                   description: "Human-readable product name, e.g. \"Card payments\
-                    \ - Stripe fee\"."
+                    \ - Network fee\"."
               description: Details for a fee charged by the payment network.
             shared_payment_token_issuer:
               type: object
@@ -667217,6 +667256,33 @@ components:
       x-stripeError:
         code: query_run_submit_rate_limit_exceeded
         httpStatusCode: 429
+    v2.error.query_run_usage_cap_exceeded:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - query_run_usage_cap_exceeded
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: Returned when the account or organization has reached its monthly
+        Data API usage cap.
+      x-stripeError:
+        code: query_run_usage_cap_exceeded
+        httpStatusCode: 403
     v2.error.rate_card_custom_pricing_unit_overage_rate_not_found:
       required:
       - error
