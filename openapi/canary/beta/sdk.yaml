@@ -28,7 +28,7 @@ info:
   - fx_quote_preview=v1
   x-stripeCommit:
     v1: 03535706db22a689ecdb166afc2f82111a39961e
-    v2: 44405f6cc05ef21eac04fa7a26b87cf976eaaef4
+    v2: e4da0a4ac68d8f80590e03fa618f1fcbe0d2b56a
   x-stripeReleasePhase: public_preview
   x-stripeSpecAudience: sdk
   x-stripeSpecFilename: spec3.public_preview.sdk
@@ -229776,6 +229776,7 @@ paths:
                 - $ref: '#/components/schemas/v2.error.payout_method_disabled'
                 - $ref: '#/components/schemas/v2.error.payout_method_expired'
                 - $ref: '#/components/schemas/v2.error.payout_method_invalid'
+                - $ref: '#/components/schemas/v2.error.payout_method_undeliverable'
                 - $ref: '#/components/schemas/v2.error.payout_method_unsupported_currency'
                 - $ref: '#/components/schemas/v2.error.payout_method_unusable'
                 - $ref: '#/components/schemas/v2.error.pending_financial_account'
@@ -230099,6 +230100,10 @@ paths:
         description: Error returned when the payout method in the OutboundPayment/OutboundTransfer
           request cannot be identified.
         httpStatusCode: 404
+      - code: payout_method_undeliverable
+        description: Error returned when a previous payout to the bank account behind
+          the payout method was returned.
+        httpStatusCode: 400
       - code: payout_method_unsupported_currency
         description: Error returned when the payout method does not support the request's
           payout method currency.
@@ -232112,7 +232117,9 @@ paths:
                 - $ref: '#/components/schemas/v2.error.payout_method_disabled'
                 - $ref: '#/components/schemas/v2.error.payout_method_invalid'
                 - $ref: '#/components/schemas/v2.error.payout_method_must_differ_from_financial_account'
+                - $ref: '#/components/schemas/v2.error.payout_method_undeliverable'
                 - $ref: '#/components/schemas/v2.error.payout_method_unsupported_currency'
+                - $ref: '#/components/schemas/v2.error.payout_method_unusable'
                 - $ref: '#/components/schemas/v2.error.pending_financial_account'
                 - $ref: '#/components/schemas/v2.error.preferred_networks_not_available'
                 - $ref: '#/components/schemas/v2.error.storer_capability_missing'
@@ -232328,9 +232335,17 @@ paths:
         description: Error returned when the same v2 Financial Account is provided
           in both to.payout_method and from.financial_account fields.
         httpStatusCode: 400
+      - code: payout_method_undeliverable
+        description: Error returned when a previous payout to the bank account behind
+          the payout method was returned.
+        httpStatusCode: 400
       - code: payout_method_unsupported_currency
         description: Error returned when the payout method does not support the request's
           payout method currency.
+        httpStatusCode: 400
+      - code: payout_method_unusable
+        description: Returned if the payout method used for the outbound payment is
+          based on a tokenized account number that is no longer transactable.
         httpStatusCode: 400
       - code: pending_financial_account
         description: Error returned when the source financial account is in a pending
@@ -460668,6 +460683,33 @@ components:
       x-stripeError:
         code: payout_method_must_differ_from_financial_account
         httpStatusCode: 400
+    v2.error.payout_method_undeliverable:
+      required:
+      - error
+      type: object
+      properties:
+        error:
+          required:
+          - code
+          - message
+          type: object
+          properties:
+            code:
+              type: string
+              description: "Short code to identify the error, should not be handled\
+                \ programmatically"
+              enum:
+              - payout_method_undeliverable
+            message:
+              type: string
+              description: A human-readable message providing more details about the
+                error
+          description: Information about the error that occurred
+      description: Error returned when a previous payout to the bank account behind
+        the payout method was returned.
+      x-stripeError:
+        code: payout_method_undeliverable
+        httpStatusCode: 400
     v2.error.payout_method_unsupported_currency:
       required:
       - error
@@ -476188,7 +476230,9 @@ components:
                   - payout_method_invalid
                   - payout_method_invalid_account_number
                   - payout_method_restricted
+                  - payout_method_undeliverable
                   - payout_method_unsupported
+                  - payout_method_unusable
                   - payout_method_usage_frequency_limit_exceeded
                   - recalled
                   - recipient_capability_not_active
@@ -476249,8 +476293,14 @@ components:
                       value: payout_method_invalid_account_number
                     - description: The payout method is restricted.
                       value: payout_method_restricted
+                    - description: The payout method can't be used because a previous
+                        payout to its bank account was returned.
+                      value: payout_method_undeliverable
                     - description: The payout method is not supported.
                       value: payout_method_unsupported
+                    - description: The payout method can't be used because its tokenized
+                        account number has expired or been deactivated.
+                      value: payout_method_unusable
                     - description: The usage frequency limit for the payout method
                         has been exceeded.
                       value: payout_method_usage_frequency_limit_exceeded
