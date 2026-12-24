@@ -8084,6 +8084,24 @@ components:
           format: unix-time
           nullable: true
           type: integer
+        requested_lookback:
+          description: >-
+            The lookback mode configured for the platform when this refresh was
+            requested: `extended` or `standard`. This is not a guarantee of the
+            transaction history range actually retrieved.
+          enum:
+            - extended
+            - standard
+          type: string
+          x-stripeEnum:
+            kind: open
+            values:
+              - description: >-
+                  Extended transaction history (up to 730 days, on a best-effort
+                  basis).
+                value: extended
+              - description: Standard transaction history (up to 180 days).
+                value: standard
         status:
           description: The status of the last refresh attempt.
           enum:
@@ -8103,6 +8121,7 @@ components:
         - id
         - last_attempted_at
         - next_refresh_available_at
+        - requested_lookback
         - status
     bank_connections_resource_transaction_resource_classifications_entry:
       description: ''
@@ -15148,7 +15167,11 @@ components:
             $ref: '#/components/schemas/payment_pages_checkout_session_item'
           type: array
         line_items:
-          description: The line items purchased by the customer.
+          description: >-
+            The line items purchased by the customer. When expanded, this list
+            includes only the first 10 items. Check `has_more` and use the [list
+            line items endpoint](/api/checkout/sessions/line_items) to retrieve
+            the remaining items.
           properties:
             data:
               description: Details about each object.
@@ -32899,6 +32922,7 @@ components:
             - pricing_group.created
             - pricing_group.deleted
             - pricing_group.updated
+            - pricing_group_membership.updated
             - privacy.redaction_job.canceled
             - privacy.redaction_job.created
             - privacy.redaction_job.ready
@@ -40986,6 +41010,8 @@ components:
         fraudulent_payment:
           $ref: '#/components/schemas/insights_resources_payment_evaluation_signal_v2'
       required:
+        - bot
+        - card_testing
         - early_fraud_warning
         - fraudulent_dispute
         - fraudulent_payment
@@ -94181,6 +94207,76 @@ components:
       x-expandableFields: []
       x-stripeEvent:
         type: pricing_group.updated
+    pricing_group_membership:
+      description: A connected account's effective pricing groups.
+      properties:
+        instant_payouts_pricing_group:
+          anyOf:
+            - maxLength: 5000
+              type: string
+            - $ref: '#/components/schemas/pricing_group'
+          description: >-
+            Effective instant payouts pricing group. Null for custom pricing or
+            when no default group exists.
+          nullable: true
+          x-expansionResources:
+            oneOf:
+              - $ref: '#/components/schemas/pricing_group'
+        livemode:
+          description: >-
+            If the object exists in live mode, the value is `true`. Otherwise,
+            the value is `false`, including for objects in a sandbox.
+          type: boolean
+        object:
+          description: >-
+            String representing the object's type. Objects of the same type
+            share the same value.
+          enum:
+            - pricing_group_membership
+          type: string
+        payments_pricing_group:
+          anyOf:
+            - maxLength: 5000
+              type: string
+            - $ref: '#/components/schemas/pricing_group'
+          description: >-
+            Effective payments pricing group. Null for custom pricing or when no
+            default group exists.
+          nullable: true
+          x-expansionResources:
+            oneOf:
+              - $ref: '#/components/schemas/pricing_group'
+      required:
+        - instant_payouts_pricing_group
+        - livemode
+        - object
+        - payments_pricing_group
+      title: Pricing group membership
+      type: object
+      x-expandableFields:
+        - instant_payouts_pricing_group
+        - payments_pricing_group
+      x-stripeMostCommon:
+        - instant_payouts_pricing_group
+        - livemode
+        - object
+        - payments_pricing_group
+      x-stripeResource:
+        class_name: PricingGroupMembership
+        in_package: ''
+    pricing_group_membership.updated:
+      description: >-
+        Occurs when the Accounts API or pricing group membership API updates a
+        connected account's effective pricing groups.
+      properties:
+        object:
+          $ref: '#/components/schemas/pricing_group_membership'
+      required:
+        - object
+      type: object
+      x-expandableFields: []
+      x-stripeEvent:
+        type: pricing_group_membership.updated
     prism_resources_authorization_evaluation_authorization_details:
       description: Details about the authorization.
       properties:
@@ -172264,10 +172360,9 @@ paths:
   /v1/checkout/sessions/{session}/line_items:
     get:
       description: >-
-        <p>When retrieving a Checkout Session, there is an includable
-        <strong>line_items</strong> property containing the first handful of
-        those items. There is also a URL where you can retrieve the full
-        (paginated) list of line items.</p>
+        <p>When retrieving a Checkout Session, expanding <code>line_items</code>
+        includes only the first 10 items. Check <code>has_more</code> and use
+        this endpoint to retrieve the remaining items with pagination.</p>
       operationId: GetCheckoutSessionsSessionLineItems
       parameters:
         - description: >-
@@ -319613,6 +319708,7 @@ paths:
                     - onboarding_status
                     - onboarding_surface
                     - orchestrated_commerce_agreements
+                    - origin
                     - outcome
                     - outstanding_balance
                     - outstanding_date
