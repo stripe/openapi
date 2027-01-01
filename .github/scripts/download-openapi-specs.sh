@@ -88,6 +88,12 @@ download_ga() {
     download_required \
       "ga/sdk.json" \
       "$(destination_path "ga/sdk.json" "latest/openapi.spec3.sdk.json" "$channel")"
+
+    # Canaries publish only the SDK variant.
+    if [[ "$LAYOUT" == "release" ]]; then
+      download_required "ga/public.yaml" "latest/openapi.spec3.yaml"
+      download_required "ga/public.json" "latest/openapi.spec3.json"
+    fi
   fi
 }
 
